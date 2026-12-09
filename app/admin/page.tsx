@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { Package, DollarSign, AlertTriangle, TrendingUp, FolderOpen, Loader2 } from "lucide-react"
+import { Package, DollarSign, AlertTriangle, TrendingUp, FolderOpen, Loader2, Heart } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { formatPrice } from "@/lib/format"
 import type { Product } from "@/lib/types"
@@ -13,6 +13,7 @@ export default function AdminDashboardPage() {
   const [products, setProducts] = useState<Product[]>([])
   const [collectionsCount, setCollectionsCount] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [topLiked, setTopLiked] = useState<{ id: string; name: string; image: string | null; total: number }[]>([])
   const [error, setError] = useState("")
 
   useEffect(() => {
@@ -26,6 +27,7 @@ export default function AdminDashboardPage() {
         return { error: `${url} respondió ${res.status} sin datos. Revisa las variables de Supabase en Vercel.` }
       }
     }
+    safeJson("/api/likes/stats").then((l) => setTopLiked((l.ranking ?? []).slice(0, 5)))
     Promise.all([safeJson("/api/products"), safeJson("/api/collections")])
       .then(([p, c]) => {
         if (p.error || c.error) setError(p.error || c.error)
@@ -118,6 +120,30 @@ export default function AdminDashboardPage() {
                       <Link key={p.id} href={`/admin/productos/${p.id}`} className="flex justify-between text-sm hover:opacity-80">
                         <span>{p.name}</span>
                         <span className={`text-amber-600 ${font}`}>{p.stockQuantity} uds</span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="lg:col-span-2">
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle>Los que más gustan</CardTitle>
+                <Link href="/admin/me-gusta" className={`text-sm text-primary hover:underline ${font}`}>Ver todo</Link>
+              </CardHeader>
+              <CardContent>
+                {topLiked.length === 0 ? (
+                  <p className={`text-sm text-muted-foreground ${font}`}>Aún no hay “me gusta”.</p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-5 gap-4">
+                    {topLiked.map((p, i) => (
+                      <Link key={p.id} href={`/admin/productos/${p.id}`} className="text-center hover:opacity-80">
+                        {p.image ? <img src={p.image} alt="" className="aspect-square w-full rounded object-cover mb-2" /> : <div className="aspect-square w-full rounded bg-secondary mb-2" />}
+                        <p className="text-sm font-medium truncate">{i + 1}. {p.name}</p>
+                        <p className={`text-xs text-muted-foreground flex items-center justify-center gap-1 ${font}`}>
+                          <Heart className="h-3 w-3 fill-red-500 text-red-500" /> {p.total}
+                        </p>
                       </Link>
                     ))}
                   </div>

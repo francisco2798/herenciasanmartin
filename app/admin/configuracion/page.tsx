@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { DEFAULT_SETTINGS, type StoreSettings } from "@/lib/settings"
+import { SOCIAL_NETWORKS } from "@/lib/social"
 
 const font = "font-[family-name:var(--font-montserrat)]"
 
@@ -72,6 +73,7 @@ export default function AdminConfiguracionPage() {
           <TabsTrigger value="general" className={font}>General</TabsTrigger>
           <TabsTrigger value="contacto" className={font}>Contacto</TabsTrigger>
           <TabsTrigger value="envios" className={font}>Envíos</TabsTrigger>
+          <TabsTrigger value="redes" className={font}>Redes sociales</TabsTrigger>
         </TabsList>
 
         <TabsContent value="general">
@@ -159,6 +161,25 @@ export default function AdminConfiguracionPage() {
                 </div>
                 <Switch checked={s.internationalShipping} onCheckedChange={(v) => set("internationalShipping", v)} />
               </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+        <TabsContent value="redes">
+          <Card>
+            <CardHeader>
+              <CardTitle>Redes Sociales</CardTitle>
+              <CardDescription className={font}>
+                Los íconos aparecen en la barra superior y en el pie de página. Deja vacía una red para ocultar su ícono.
+                Puedes pegar el enlace completo o escribir solo @tu_cuenta.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {SOCIAL_NETWORKS.map((n) => (
+                <div key={n.key} className="space-y-2">
+                  <Label htmlFor={n.key} className={font}>{n.label}</Label>
+                  <Input id={n.key} placeholder={n.placeholder} {...text(n.key as keyof StoreSettings)} />
+                </div>
+              ))}
             </CardContent>
           </Card>
         </TabsContent>

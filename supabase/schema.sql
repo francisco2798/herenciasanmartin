@@ -136,3 +136,16 @@ alter table public.quotes enable row level security;
 alter table public.banners enable row level security;
 drop policy if exists "lectura publica banners" on public.banners;
 create policy "lectura publica banners" on public.banners for select using (true);
+
+-- =========================================================
+-- ME GUSTA de productos (un visitante = un me gusta por producto)
+-- =========================================================
+create table if not exists public.product_likes (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  product_id text not null,
+  visitor_id text not null,
+  unique (product_id, visitor_id)
+);
+create index if not exists product_likes_product_idx on public.product_likes (product_id);
+alter table public.product_likes enable row level security;

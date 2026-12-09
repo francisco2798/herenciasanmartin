@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { getSupabaseAdmin } from "@/lib/supabase-admin"
 import { DEFAULT_SETTINGS, type StoreSettings } from "@/lib/settings"
+import { SOCIAL_NETWORKS, socialUrl } from "@/lib/social"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -26,6 +27,9 @@ export async function PUT(req: Request) {
       shippingCost: Number(body.shippingCost ?? DEFAULT_SETTINGS.shippingCost),
       freeShippingMin: Number(body.freeShippingMin ?? DEFAULT_SETTINGS.freeShippingMin),
       whatsapp: String(body.whatsapp ?? "").replace(/\D/g, ""),
+    }
+    for (const n of SOCIAL_NETWORKS) {
+      ;(settings as any)[n.key] = socialUrl(n.key, (body as any)[n.key]) ?? ""
     }
     const { error } = await getSupabaseAdmin()
       .from("settings")

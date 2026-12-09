@@ -17,7 +17,13 @@ const montserrat = Montserrat({
   variable: "--font-montserrat",
 })
 
+// Dirección pública de la página (para que los enlaces compartidos muestren la vista previa)
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000")
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "Herencia san Martin esmeraldas",
   description:
     "Descubre nuestra exclusiva colección de joyería de lujo con esmeraldas colombianas y metales preciosos. Piezas únicas diseñadas para quienes aprecian la excelencia.",
@@ -34,6 +40,7 @@ export const metadata: Metadata = {
     title: "Herencia san Martin esmeraldas",
     description: "Exclusiva colección de joyería con esmeraldas colombianas",
     type: "website",
+    images: ["/logo.png"],
   },
     generator: 'Francisco Gaviria Jimenez'
 }

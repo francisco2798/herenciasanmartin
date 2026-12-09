@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import { verifySessionToken, SESSION_COOKIE } from "@/lib/auth"
 
 // Rutas API que solo puede usar el administrador
-const ADMIN_API = ["/api/upload", "/api/delete-image", "/api/check-file", "/api/quotes"]
+const ADMIN_API = ["/api/upload", "/api/delete-image", "/api/check-file", "/api/quotes", "/api/likes/stats"]
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
@@ -33,5 +33,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/api/products/:path*", "/api/settings/:path*", "/api/collections/:path*", "/api/upload/:path*", "/api/delete-image/:path*", "/api/check-file/:path*", "/api/orders/:path*", "/api/quotes/:path*", "/api/banners/:path*"],
+  matcher: ["/admin/:path*", "/api/products/:path*", "/api/settings/:path*", "/api/collections/:path*", "/api/upload/:path*", "/api/delete-image/:path*", "/api/check-file/:path*", "/api/orders/:path*", "/api/quotes/:path*", "/api/banners/:path*", "/api/likes/:path*"],
 }

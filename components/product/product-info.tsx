@@ -2,7 +2,9 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { Heart, Minus, Plus, Share2, ShoppingBag, Truck } from "lucide-react"
+import { Minus, Plus, ShoppingBag, Truck } from "lucide-react"
+import { LikeButton } from "@/components/product/like-button"
+import { ShareButton } from "@/components/product/share-menu"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
@@ -57,13 +59,9 @@ export function ProductInfo({ product }: ProductInfoProps) {
       <div>
         <div className="flex items-start justify-between gap-4">
           <h1 className="text-3xl sm:text-4xl font-semibold text-foreground">{product.name}</h1>
-          <div className="flex items-center gap-2 shrink-0">
-            <Button variant="ghost" size="icon">
-              <Heart className="h-5 w-5" />
-            </Button>
-            <Button variant="ghost" size="icon">
-              <Share2 className="h-5 w-5" />
-            </Button>
+          <div className="flex items-center gap-1 shrink-0">
+            <LikeButton productId={product.id} />
+            <ShareButton title={product.name} text={product.description?.slice(0, 120)} image={product.images?.[0]} />
           </div>
         </div>
         <p className="text-sm text-muted-foreground mt-1 font-[family-name:var(--font-montserrat)]">

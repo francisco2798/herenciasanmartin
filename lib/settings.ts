@@ -10,6 +10,14 @@ export interface StoreSettings {
   shippingCost: number
   freeShippingMin: number
   internationalShipping: boolean
+  // Redes sociales (vacío = no se muestra el ícono)
+  instagram: string
+  facebook: string
+  tiktok: string
+  youtube: string
+  x: string
+  pinterest: string
+  linkedin: string
 }
 
 export const DEFAULT_SETTINGS: StoreSettings = {
@@ -24,4 +32,11 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   shippingCost: 150000,
   freeShippingMin: 5000000,
   internationalShipping: true,
+  instagram: "",
+  facebook: "",
+  tiktok: "",
+  youtube: "",
+  x: "",
+  pinterest: "",
+  linkedin: "",
 }

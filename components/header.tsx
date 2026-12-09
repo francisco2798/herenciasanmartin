@@ -8,6 +8,7 @@ import { Menu, ShoppingBag, Search, User } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { useCart } from "@/lib/cart-context"
+import { SocialLinks } from "@/components/social-links"
 
 const navigation = [
   { name: "Inicio", href: "/" },
@@ -56,6 +57,8 @@ export function Header() {
 
           {/* Actions */}
           <div className="flex items-center gap-2">
+            {/* Redes sociales (se configuran en Admin → Configuración) */}
+            <SocialLinks className="hidden md:flex -mr-1 pr-2 border-r border-border" iconClassName="h-4 w-4" />
             <Button variant="ghost" size="icon" className="hidden sm:flex">
               <Search className="h-5 w-5" />
               <span className="sr-only">Buscar</span>
@@ -104,6 +107,10 @@ export function Header() {
                     </Link>
                   ))}
                   <hr className="border-border" />
+                  <div>
+                    <p className="text-xs tracking-[0.2em] text-muted-foreground mb-2 font-[family-name:var(--font-montserrat)]">SÍGUENOS</p>
+                    <SocialLinks className="-ml-2 flex-wrap" iconClassName="h-5 w-5" />
+                  </div>
                   <Link
                     href="/admin"
                     onClick={() => setIsOpen(false)}

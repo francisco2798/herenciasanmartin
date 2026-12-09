@@ -1,7 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { Mail, Phone, MapPin, Instagram, Facebook } from "lucide-react"
+import { Mail, Phone, MapPin } from "lucide-react"
+import { SocialLinks } from "@/components/social-links"
 import { useStoreSettings } from "@/lib/use-store-settings"
 
 export function Footer() {
@@ -88,14 +89,7 @@ export function Footer() {
                 <span>{settings.address}</span>
               </li>
             </ul>
-            <div className="flex items-center gap-4 pt-2">
-              <a href="#" className="text-background/70 hover:text-background transition-colors">
-                <Instagram className="h-5 w-5" />
-              </a>
-              <a href="#" className="text-background/70 hover:text-background transition-colors">
-                <Facebook className="h-5 w-5" />
-              </a>
-            </div>
+            <SocialLinks variant="footer" className="gap-1 pt-2 -ml-2 flex-wrap" iconClassName="h-5 w-5" />
           </div>
         </div>
 
