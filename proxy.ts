@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import { verifySessionToken, SESSION_COOKIE } from "@/lib/auth"
 
 // Rutas API que solo puede usar el administrador
-const ADMIN_API = ["/api/upload", "/api/delete-image", "/api/check-file"]
+const ADMIN_API = ["/api/upload", "/api/delete-image", "/api/check-file", "/api/quotes"]
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
@@ -20,8 +20,12 @@ export async function proxy(req: NextRequest) {
   // APIs: lectura pública de productos/configuración, escritura solo admin
   const isAdminApi = ADMIN_API.some((p) => pathname.startsWith(p))
   const isWrite = req.method !== "GET"
+  // Pedidos: el público solo puede CREAR (POST desde el checkout); ver/editar/borrar es del admin
+  const isOrdersAdmin = pathname.startsWith("/api/orders") && req.method !== "POST"
+  // Carrusel: lectura pública, cambios solo admin
+  const isBannersWrite = pathname.startsWith("/api/banners") && isWrite
   const isProtectedWrite = (pathname.startsWith("/api/products") || pathname.startsWith("/api/settings") || pathname.startsWith("/api/collections")) && isWrite
-  if ((isAdminApi || isProtectedWrite) && !ok) {
+  if ((isAdminApi || isProtectedWrite || isOrdersAdmin || isBannersWrite) && !ok) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 })
   }
 
@@ -29,5 +33,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/api/products/:path*", "/api/settings/:path*", "/api/collections/:path*", "/api/upload/:path*", "/api/delete-image/:path*", "/api/check-file/:path*"],
+  matcher: ["/admin/:path*", "/api/products/:path*", "/api/settings/:path*", "/api/collections/:path*", "/api/upload/:path*", "/api/delete-image/:path*", "/api/check-file/:path*", "/api/orders/:path*", "/api/quotes/:path*", "/api/banners/:path*"],
 }

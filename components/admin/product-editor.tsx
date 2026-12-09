@@ -243,7 +243,7 @@ export function ProductEditor({ product }: { product?: Product }) {
               </CardHeader>
               <CardContent>
                 <p className={`text-xs text-muted-foreground mb-4 ${font}`}>
-                  La primera imagen es la principal. Haz clic en una imagen para volverla principal. JPG, PNG o WEBP, máx. 5 MB.
+                  La primera imagen es la principal. Haz clic en una imagen para volverla principal. JPG, PNG o WEBP. Se optimizan automáticamente al subirlas.
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   {form.images.map((image, index) => (

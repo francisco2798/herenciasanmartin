@@ -16,12 +16,19 @@ export default function AdminDashboardPage() {
   const [error, setError] = useState("")
 
   useEffect(() => {
-    Promise.all([
-      fetch("/api/products").then((r) => r.json()),
-      fetch("/api/collections").then((r) => r.json()),
-    ])
+    // Lee JSON de forma segura: si la API no responde bien, muestra el motivo real
+    const safeJson = async (url: string) => {
+      const res = await fetch(url)
+      const text = await res.text()
+      try {
+        return JSON.parse(text)
+      } catch {
+        return { error: `${url} respondió ${res.status} sin datos. Revisa las variables de Supabase en Vercel.` }
+      }
+    }
+    Promise.all([safeJson("/api/products"), safeJson("/api/collections")])
       .then(([p, c]) => {
-        if (p.error) setError(p.error)
+        if (p.error || c.error) setError(p.error || c.error)
         setProducts(p.products ?? [])
         setCollectionsCount(c.collections?.length ?? 0)
       })

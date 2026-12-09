@@ -4,7 +4,7 @@ import type React from "react"
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { LayoutDashboard, Package, FolderOpen, Settings, ArrowLeft, Menu, FileText, LogOut } from "lucide-react"
+import { LayoutDashboard, Package, FolderOpen, Settings, ArrowLeft, Menu, FileText, LogOut, ShoppingBag, MessageSquareQuote, GalleryHorizontal } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { useState } from "react"
@@ -13,6 +13,9 @@ const navigation = [
   { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { name: "Productos", href: "/admin/productos", icon: Package },
   { name: "Colecciones", href: "/admin/colecciones", icon: FolderOpen },
+  { name: "Pedidos", href: "/admin/pedidos", icon: ShoppingBag },
+  { name: "Cotizaciones", href: "/admin/cotizaciones", icon: MessageSquareQuote },
+  { name: "Carrusel", href: "/admin/carrusel", icon: GalleryHorizontal },
   { name: "Generador", href: "/admin/generador", icon: FileText },
   { name: "Configuración", href: "/admin/configuracion", icon: Settings },
 ]

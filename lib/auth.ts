@@ -12,8 +12,11 @@ async function hmac(value: string, secret: string) {
 
 function getSecret() {
   const s = process.env.ADMIN_SESSION_SECRET
-  // Secreto temporal mientras se configura ADMIN_SESSION_SECRET en .env.local
-  return s && s.length >= 16 ? s : "esmeraldas-secreto-temporal-cambiar"
+  if (s && s.length >= 16) return s
+  // Solo en desarrollo (npm run dev) se permite un secreto temporal.
+  // En producción (Vercel) es obligatorio definir ADMIN_SESSION_SECRET.
+  if (process.env.NODE_ENV !== "production") return "esmeraldas-secreto-solo-desarrollo"
+  throw new Error("Falta ADMIN_SESSION_SECRET (mínimo 16 caracteres) en las variables de entorno")
 }
 
 export async function createSessionToken() {

@@ -4,7 +4,7 @@ import type React from "react"
 
 import { useState } from "react"
 import Link from "next/link"
-import { ArrowLeft, CreditCard, Building2 } from "lucide-react"
+import { ArrowLeft, Building2, MessageCircle, Store } from "lucide-react"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { OrderSummary } from "@/components/cart/order-summary"
@@ -20,17 +20,33 @@ export default function CheckoutPage() {
   const { items, clearCart } = useCart()
   const router = useRouter()
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [paymentMethod, setPaymentMethod] = useState("card")
+  const [paymentMethod, setPaymentMethod] = useState("transfer")
+  const [error, setError] = useState("")
 
+  // Guarda el pedido en Supabase (los precios los recalcula el servidor)
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setIsSubmitting(true)
-
-    // Simulate order processing
-    await new Promise((resolve) => setTimeout(resolve, 2000))
-
-    clearCart()
-    router.push("/pedido-confirmado")
+    setError("")
+    const f = Object.fromEntries(new FormData(e.currentTarget).entries())
+    try {
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customer: f,
+          paymentMethod,
+          items: items.map((i) => ({ productId: i.product.id, quantity: i.quantity })),
+        }),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || "No se pudo registrar el pedido")
+      clearCart()
+      router.push(`/pedido-confirmado?n=${encodeURIComponent(json.orderNumber)}&m=${paymentMethod}`)
+    } catch (err: any) {
+      setError(err.message)
+      setIsSubmitting(false)
+    }
   }
 
   if (items.length === 0) {
@@ -77,25 +93,25 @@ export default function CheckoutPage() {
                       <Label htmlFor="firstName" className="font-[family-name:var(--font-montserrat)]">
                         Nombre
                       </Label>
-                      <Input id="firstName" required className="font-[family-name:var(--font-montserrat)]" />
+                      <Input id="firstName" name="firstName" required className="font-[family-name:var(--font-montserrat)]" />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="lastName" className="font-[family-name:var(--font-montserrat)]">
                         Apellido
                       </Label>
-                      <Input id="lastName" required className="font-[family-name:var(--font-montserrat)]" />
+                      <Input id="lastName" name="lastName" required className="font-[family-name:var(--font-montserrat)]" />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="email" className="font-[family-name:var(--font-montserrat)]">
                         Correo electrónico
                       </Label>
-                      <Input id="email" type="email" required className="font-[family-name:var(--font-montserrat)]" />
+                      <Input id="email" name="email" type="email" required className="font-[family-name:var(--font-montserrat)]" />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="phone" className="font-[family-name:var(--font-montserrat)]">
                         Teléfono
                       </Label>
-                      <Input id="phone" type="tel" required className="font-[family-name:var(--font-montserrat)]" />
+                      <Input id="phone" name="phone" type="tel" required className="font-[family-name:var(--font-montserrat)]" />
                     </div>
                   </div>
                 </div>
@@ -109,7 +125,7 @@ export default function CheckoutPage() {
                         Dirección
                       </Label>
                       <Input
-                        id="address"
+                        id="address" name="address"
                         placeholder="Calle, número, apartamento"
                         required
                         className="font-[family-name:var(--font-montserrat)]"
@@ -120,19 +136,19 @@ export default function CheckoutPage() {
                         <Label htmlFor="city" className="font-[family-name:var(--font-montserrat)]">
                           Ciudad
                         </Label>
-                        <Input id="city" required className="font-[family-name:var(--font-montserrat)]" />
+                        <Input id="city" name="city" required className="font-[family-name:var(--font-montserrat)]" />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="state" className="font-[family-name:var(--font-montserrat)]">
                           Departamento
                         </Label>
-                        <Input id="state" required className="font-[family-name:var(--font-montserrat)]" />
+                        <Input id="state" name="state" required className="font-[family-name:var(--font-montserrat)]" />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="zip" className="font-[family-name:var(--font-montserrat)]">
                           Código Postal
                         </Label>
-                        <Input id="zip" className="font-[family-name:var(--font-montserrat)]" />
+                        <Input id="zip" name="zip" className="font-[family-name:var(--font-montserrat)]" />
                       </div>
                     </div>
                     <div className="space-y-2">
@@ -141,6 +157,7 @@ export default function CheckoutPage() {
                       </Label>
                       <Textarea
                         id="notes"
+                        name="notes"
                         placeholder="Instrucciones especiales de entrega..."
                         className="font-[family-name:var(--font-montserrat)]"
                       />
@@ -152,76 +169,29 @@ export default function CheckoutPage() {
                 <div>
                   <h2 className="text-xl font-semibold mb-6">Método de Pago</h2>
                   <RadioGroup value={paymentMethod} onValueChange={setPaymentMethod} className="space-y-3">
-                    <div className="flex items-center space-x-3 border border-border p-4 rounded-lg has-[:checked]:border-primary">
-                      <RadioGroupItem value="card" id="card" />
-                      <Label
-                        htmlFor="card"
-                        className="flex-1 cursor-pointer flex items-center gap-3 font-[family-name:var(--font-montserrat)]"
-                      >
-                        <CreditCard className="h-5 w-5 text-muted-foreground" />
-                        Tarjeta de crédito o débito
-                      </Label>
-                    </div>
-                    <div className="flex items-center space-x-3 border border-border p-4 rounded-lg has-[:checked]:border-primary">
-                      <RadioGroupItem value="transfer" id="transfer" />
-                      <Label
-                        htmlFor="transfer"
-                        className="flex-1 cursor-pointer flex items-center gap-3 font-[family-name:var(--font-montserrat)]"
-                      >
-                        <Building2 className="h-5 w-5 text-muted-foreground" />
-                        Transferencia bancaria
-                      </Label>
-                    </div>
-                  </RadioGroup>
-
-                  {paymentMethod === "card" && (
-                    <div className="mt-6 space-y-4 p-4 bg-secondary/30 rounded-lg">
-                      <div className="space-y-2">
-                        <Label htmlFor="cardNumber" className="font-[family-name:var(--font-montserrat)]">
-                          Número de tarjeta
+                    {[
+                      { value: "transfer", label: "Transferencia bancaria", icon: Building2 },
+                      { value: "whatsapp", label: "Acordar el pago por WhatsApp", icon: MessageCircle },
+                      { value: "cash", label: "Pago contra entrega / en tienda", icon: Store },
+                    ].map((m) => (
+                      <div key={m.value} className="flex items-center space-x-3 border border-border p-4 rounded-lg has-[:checked]:border-primary">
+                        <RadioGroupItem value={m.value} id={m.value} />
+                        <Label htmlFor={m.value} className="flex-1 cursor-pointer flex items-center gap-3 font-[family-name:var(--font-montserrat)]">
+                          <m.icon className="h-5 w-5 text-muted-foreground" />
+                          {m.label}
                         </Label>
-                        <Input
-                          id="cardNumber"
-                          placeholder="1234 5678 9012 3456"
-                          required
-                          className="font-[family-name:var(--font-montserrat)]"
-                        />
                       </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                          <Label htmlFor="expiry" className="font-[family-name:var(--font-montserrat)]">
-                            Fecha de expiración
-                          </Label>
-                          <Input
-                            id="expiry"
-                            placeholder="MM/AA"
-                            required
-                            className="font-[family-name:var(--font-montserrat)]"
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="cvv" className="font-[family-name:var(--font-montserrat)]">
-                            CVV
-                          </Label>
-                          <Input
-                            id="cvv"
-                            placeholder="123"
-                            required
-                            className="font-[family-name:var(--font-montserrat)]"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {paymentMethod === "transfer" && (
-                    <div className="mt-6 p-4 bg-secondary/30 rounded-lg">
-                      <p className="text-sm text-muted-foreground font-[family-name:var(--font-montserrat)]">
-                        Recibirás los datos bancarios para realizar la transferencia una vez confirmado el pedido.
-                      </p>
-                    </div>
-                  )}
+                    ))}
+                  </RadioGroup>
+                  <div className="mt-6 p-4 bg-secondary/30 rounded-lg">
+                    <p className="text-sm text-muted-foreground font-[family-name:var(--font-montserrat)]">
+                      No cobramos nada en este paso. Al confirmar, recibimos tu pedido y te contactamos para coordinar el
+                      pago y el envío.
+                    </p>
+                  </div>
                 </div>
+
+                {error && <p className="text-sm text-destructive font-[family-name:var(--font-montserrat)]">{error}</p>}
 
                 <Button
                   type="submit"
@@ -229,7 +199,7 @@ export default function CheckoutPage() {
                   className="w-full font-[family-name:var(--font-montserrat)]"
                   disabled={isSubmitting}
                 >
-                  {isSubmitting ? "Procesando..." : "Confirmar Pedido"}
+                  {isSubmitting ? "Enviando pedido..." : "Confirmar Pedido"}
                 </Button>
               </form>
             </div>

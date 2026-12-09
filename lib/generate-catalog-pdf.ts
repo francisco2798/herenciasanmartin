@@ -78,17 +78,26 @@ export async function generateCatalogPDF(
     doc.line(pageWidth - 8, 10, pageWidth - 8, pageHeight - 10)
   }
 
-  // Helper: Cargar imagen como base64
-  const loadImageAsBase64 = async (url: string): Promise<string | null> => {
+  // Helper: Cargar imagen como JPEG base64 (convierte WEBP/PNG para que jsPDF la acepte)
+  const loadImageAsBase64 = async (url: string, asPng = false): Promise<string | null> => {
     try {
       const response = await fetch(url)
       const blob = await response.blob()
-      return new Promise((resolve) => {
-        const reader = new FileReader()
-        reader.onloadend = () => resolve(reader.result as string)
-        reader.onerror = () => resolve(null)
-        reader.readAsDataURL(blob)
-      })
+      const bitmap = await createImageBitmap(blob)
+      const max = 900
+      const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height))
+      const canvas = document.createElement("canvas")
+      canvas.width = Math.round(bitmap.width * scale)
+      canvas.height = Math.round(bitmap.height * scale)
+      const ctx = canvas.getContext("2d")!
+      if (!asPng) {
+        ctx.fillStyle = "#ffffff"
+        ctx.fillRect(0, 0, canvas.width, canvas.height)
+      }
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+      bitmap.close()
+      // El logo se mantiene en PNG para conservar la transparencia
+      return asPng ? canvas.toDataURL("image/png") : canvas.toDataURL("image/jpeg", 0.85)
     } catch {
       return null
     }
@@ -125,7 +134,7 @@ export async function generateCatalogPDF(
   // Logo centrado
   if (companyInfo.logo) {
     try {
-      const logoBase64 = await loadImageAsBase64(companyInfo.logo)
+      const logoBase64 = await loadImageAsBase64(companyInfo.logo, true)
       if (logoBase64) {
         // Marco dorado para el logo
         doc.setDrawColor(COLORS.gold.r, COLORS.gold.g, COLORS.gold.b)
@@ -425,7 +434,7 @@ export async function generateCatalogPDF(
   yPosition = 55
   if (companyInfo.logo) {
     try {
-      const logoBase64 = await loadImageAsBase64(companyInfo.logo)
+      const logoBase64 = await loadImageAsBase64(companyInfo.logo, true)
       if (logoBase64) {
         doc.setDrawColor(COLORS.gold.r, COLORS.gold.g, COLORS.gold.b)
         doc.setLineWidth(1)

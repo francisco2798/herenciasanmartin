@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { useCart } from "@/lib/cart-context"
 import { formatPrice } from "@/lib/format"
+import { useStoreSettings } from "@/lib/use-store-settings"
+import { calcShipping } from "@/lib/orders"
 
 interface OrderSummaryProps {
   showCheckoutButton?: boolean
@@ -14,7 +16,8 @@ interface OrderSummaryProps {
 export function OrderSummary({ showCheckoutButton = true }: OrderSummaryProps) {
   const { totalPrice, totalItems } = useCart()
 
-  const shipping = totalPrice > 5000000 ? 0 : 150000
+  const { shippingCost, freeShippingMin } = useStoreSettings()
+  const shipping = calcShipping(totalPrice, Number(shippingCost), Number(freeShippingMin))
   const total = totalPrice + shipping
 
   return (
@@ -36,9 +39,9 @@ export function OrderSummary({ showCheckoutButton = true }: OrderSummaryProps) {
           </span>
         </div>
 
-        {totalPrice < 5000000 && (
+        {freeShippingMin > 0 && totalPrice < freeShippingMin && (
           <p className="text-xs text-primary font-[family-name:var(--font-montserrat)]">
-            Envío gratis en compras mayores a {formatPrice(5000000)}
+            Envío gratis en compras desde {formatPrice(freeShippingMin)}
           </p>
         )}
 
@@ -54,7 +57,7 @@ export function OrderSummary({ showCheckoutButton = true }: OrderSummaryProps) {
         <>
           <Button asChild size="lg" className="w-full mt-6 font-[family-name:var(--font-montserrat)]">
             <Link href="/checkout">
-              Proceder al Pago
+              Continuar con el pedido
               <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
           </Button>
@@ -62,7 +65,7 @@ export function OrderSummary({ showCheckoutButton = true }: OrderSummaryProps) {
           <div className="mt-6 space-y-3">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Shield className="h-4 w-4 text-primary" />
-              <span className="font-[family-name:var(--font-montserrat)]">Pago 100% seguro</span>
+              <span className="font-[family-name:var(--font-montserrat)]">Pago coordinado directamente con nosotros</span>
             </div>
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Truck className="h-4 w-4 text-primary" />

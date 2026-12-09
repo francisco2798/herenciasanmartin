@@ -87,3 +87,52 @@ begin
     execute format('drop policy %I on storage.objects', r.policyname);
   end loop;
 end $$;
+
+-- =========================================================
+-- PEDIDOS, COTIZACIONES Y CARRUSEL (anuncios del inicio)
+-- =========================================================
+create table if not exists public.orders (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  order_number text unique not null,
+  customer jsonb not null default '{}'::jsonb,
+  items jsonb not null default '[]'::jsonb,
+  subtotal numeric not null default 0,
+  shipping numeric not null default 0,
+  total numeric not null default 0,
+  payment_method text,
+  status text not null default 'nuevo',
+  admin_notes text
+);
+
+create table if not exists public.quotes (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  name text, email text, phone text, company text,
+  product_id text, product_name text,
+  category text, material text, budget text,
+  message text,
+  status text not null default 'nuevo',
+  admin_notes text
+);
+
+create table if not exists public.banners (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  image text not null,
+  file_path text,
+  title text,
+  subtitle text,
+  button_text text,
+  link text,
+  position int not null default 0,
+  active boolean not null default true
+);
+
+-- Pedidos y cotizaciones: privados (solo el servidor los lee/escribe)
+alter table public.orders enable row level security;
+alter table public.quotes enable row level security;
+-- Carrusel: lectura pública
+alter table public.banners enable row level security;
+drop policy if exists "lectura publica banners" on public.banners;
+create policy "lectura publica banners" on public.banners for select using (true);

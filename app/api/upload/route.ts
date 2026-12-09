@@ -4,8 +4,8 @@ import { getSupabaseAdmin } from "@/lib/supabase-admin"
 export const runtime = "nodejs"
 
 const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"]
-const MAX_BYTES = 5 * 1024 * 1024 // 5 MB
-const ALLOWED_FOLDERS = ["collections", "products", "settings"]
+const MAX_BYTES = 8 * 1024 * 1024 // 8 MB (las fotos ya llegan comprimidas desde el navegador)
+const ALLOWED_FOLDERS = ["collections", "products", "settings", "banners"]
 
 // POST /api/upload  (FormData: file, folder?)
 export async function POST(req: Request) {
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
 
     if (!file) return NextResponse.json({ error: "No se envió ningún archivo" }, { status: 400 })
     if (!ALLOWED.includes(file.type)) return NextResponse.json({ error: "Formato no permitido" }, { status: 400 })
-    if (file.size > MAX_BYTES) return NextResponse.json({ error: "La imagen supera 5 MB" }, { status: 400 })
+    if (file.size > MAX_BYTES) return NextResponse.json({ error: "La imagen supera 8 MB" }, { status: 400 })
 
     const safeName = file.name.normalize("NFD").replace(/[^\w.-]+/g, "_")
     const filePath = `${folder}/${Date.now()}_${safeName}`

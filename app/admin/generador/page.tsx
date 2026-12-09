@@ -6,6 +6,7 @@ import { Diamond, Loader2,FileDown } from "lucide-react"
 import { CompanyInfoForm } from "@/components/gener/company-info-form"
 import { ProductForm } from "@/components/gener/product-form"
 import { ProductList } from "@/components/gener/product-list"
+import { ImportStoreProducts } from "@/components/gener/import-store-products"
 import { generateCatalogPDF } from "@/lib/generate-catalog-pdf"
 import type { Product, CompanyInfo } from "@/lib/types"
 
@@ -24,6 +25,11 @@ export default function CatalogGenerator() {
 
   const handleAddProduct = (product: Product) => {
     setProducts((prev) => [...prev, product])
+  }
+
+  // Agrega productos traídos de la tienda (sin repetir)
+  const handleImport = (items: Product[]) => {
+    setProducts((prev) => [...prev, ...items.filter((i) => !prev.some((p) => p.id === i.id))])
   }
 
   const handleRemoveProduct = (id: string) => {
@@ -69,7 +75,14 @@ export default function CatalogGenerator() {
       <div className="max-w-5xl space-y-8">
         <CompanyInfoForm companyInfo={companyInfo} onChange={setCompanyInfo} />
 
-        <ProductForm onAddProduct={handleAddProduct} collections={existingCollections} />
+        <ImportStoreProducts addedIds={products.map((p) => p.id)} onAdd={handleImport} />
+
+        <details className="group">
+          <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground mb-4 font-[family-name:var(--font-montserrat)]">
+            ¿Necesitas una pieza que no está en la tienda? Agrégala a mano
+          </summary>
+          <ProductForm onAddProduct={handleAddProduct} collections={existingCollections} />
+        </details>
 
         <ProductList products={products} onRemoveProduct={handleRemoveProduct} />
 

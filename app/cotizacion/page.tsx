@@ -52,7 +52,8 @@ function CotizacionForm() {
     if (res.ok) {
       setIsSubmitted(true);
     } else {
-      alert("Error al enviar la solicitud");
+      const j = await res.json().catch(() => ({}));
+      alert(j.message || "Error al enviar la solicitud");
     }
   } catch (error) {
     console.error(error);
@@ -90,25 +91,25 @@ function CotizacionForm() {
           <Label htmlFor="name" className="font-[family-name:var(--font-montserrat)]">
             Nombre completo *
           </Label>
-          <Input id="name" required className="font-[family-name:var(--font-montserrat)]" />
+          <Input id="name" name="name" required className="font-[family-name:var(--font-montserrat)]" />
         </div>
         <div className="space-y-2">
           <Label htmlFor="email" className="font-[family-name:var(--font-montserrat)]">
             Correo electrónico *
           </Label>
-          <Input id="email" type="email" required className="font-[family-name:var(--font-montserrat)]" />
+          <Input id="email" name="email" type="email" required className="font-[family-name:var(--font-montserrat)]" />
         </div>
         <div className="space-y-2">
           <Label htmlFor="phone" className="font-[family-name:var(--font-montserrat)]">
             Teléfono *
           </Label>
-          <Input id="phone" type="tel" required className="font-[family-name:var(--font-montserrat)]" />
+          <Input id="phone" name="phone" type="tel" required className="font-[family-name:var(--font-montserrat)]" />
         </div>
         <div className="space-y-2">
           <Label htmlFor="company" className="font-[family-name:var(--font-montserrat)]">
             Empresa (opcional)
           </Label>
-          <Input id="company" className="font-[family-name:var(--font-montserrat)]" />
+          <Input id="company" name="company" className="font-[family-name:var(--font-montserrat)]" />
         </div>
       </div>
 
@@ -118,7 +119,7 @@ function CotizacionForm() {
 
         <div className="space-y-2">
           <Label className="font-[family-name:var(--font-montserrat)]">Producto de interés</Label>
-          <Select value={selectedProduct} onValueChange={setSelectedProduct}>
+          <Select name="productId" value={selectedProduct} onValueChange={setSelectedProduct}>
             <SelectTrigger className="font-[family-name:var(--font-montserrat)]">
               <SelectValue placeholder="Selecciona un producto (opcional)" />
             </SelectTrigger>
@@ -138,7 +139,7 @@ function CotizacionForm() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label className="font-[family-name:var(--font-montserrat)]">Tipo de joya</Label>
-            <Select>
+            <Select name="category">
               <SelectTrigger className="font-[family-name:var(--font-montserrat)]">
                 <SelectValue placeholder="Selecciona" />
               </SelectTrigger>
@@ -153,7 +154,7 @@ function CotizacionForm() {
           </div>
           <div className="space-y-2">
             <Label className="font-[family-name:var(--font-montserrat)]">Material preferido</Label>
-            <Select>
+            <Select name="material">
               <SelectTrigger className="font-[family-name:var(--font-montserrat)]">
                 <SelectValue placeholder="Selecciona" />
               </SelectTrigger>
@@ -172,7 +173,7 @@ function CotizacionForm() {
           <Label htmlFor="budget" className="font-[family-name:var(--font-montserrat)]">
             Presupuesto aproximado
           </Label>
-          <Select>
+          <Select name="budget">
             <SelectTrigger className="font-[family-name:var(--font-montserrat)]">
               <SelectValue placeholder="Selecciona un rango" />
             </SelectTrigger>
@@ -204,6 +205,7 @@ function CotizacionForm() {
         </Label>
         <Textarea
           id="message"
+          name="message"
           rows={5}
           placeholder="Cuéntanos sobre la pieza que buscas, ocasión especial, personalización deseada, o cualquier detalle importante..."
           required

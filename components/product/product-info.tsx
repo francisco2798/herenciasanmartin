@@ -162,7 +162,7 @@ export function ProductInfo({ product }: ProductInfoProps) {
       )}
 
       {/* WhatsApp */}
-      <WhatsAppButton productName={product.name} fixed={false} />
+      <WhatsAppButton productName={product.name} productSku={product.sku} productPrice={product.price} fixed={false} />
 
       {/* Shipping Info */}
       <div className="bg-secondary/50 p-4 rounded-lg">

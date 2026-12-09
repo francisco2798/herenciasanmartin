@@ -59,7 +59,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
       <RelatedProducts currentProduct={product} />
 
       <Footer />
-      <WhatsAppButton />
+      <WhatsAppButton productName={product.name} productSku={product.sku} productPrice={product.price} />
     </main>
   )
 }

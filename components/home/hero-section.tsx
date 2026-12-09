@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import useEmblaCarousel from "embla-carousel-react";
 import { useEffect, useState } from "react";
 
-export type HeroSlide = { src?: string; title: string; description: string; href?: string }
+export type HeroSlide = { src?: string; title: string; description: string; href?: string; buttonText?: string }
 
 const DEFAULT_SLIDE: HeroSlide = {
   title: "Joyería con esmeraldas colombianas",
@@ -80,7 +80,7 @@ export function HeroSection({ slides: input = [] }: { slides?: HeroSlide[] }) {
             className="bg-primary hover:bg-primary/90 text-primary-foreground px-8"
           >
             <Link href={slides[selectedIndex]?.href || "/catalogo"}>
-              {slides[selectedIndex]?.href ? "Ver pieza" : "Explorar Colección"}
+              {slides[selectedIndex]?.buttonText || (slides[selectedIndex]?.href ? "Ver más" : "Explorar Colección")}
               <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
           </Button>

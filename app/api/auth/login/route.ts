@@ -15,8 +15,14 @@ export async function POST(req: Request) {
   }
 
   const { password } = await req.json().catch(() => ({ password: "" }))
-  // Clave temporal "1234". Para cambiarla, define ADMIN_PASSWORD en .env.local
-  const expected = process.env.ADMIN_PASSWORD || "1234"
+  // En desarrollo la clave por defecto es "1234". En producción ADMIN_PASSWORD es obligatoria.
+  const expected = process.env.ADMIN_PASSWORD || (process.env.NODE_ENV !== "production" ? "1234" : "")
+  if (!expected || !process.env.ADMIN_SESSION_SECRET && process.env.NODE_ENV === "production") {
+    return NextResponse.json(
+      { error: "El administrador no está configurado: faltan ADMIN_PASSWORD / ADMIN_SESSION_SECRET en Vercel" },
+      { status: 500 },
+    )
+  }
 
   if (password !== expected) {
     const count = (a?.count ?? 0) + 1
