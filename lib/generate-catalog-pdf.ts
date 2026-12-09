@@ -1,564 +1,396 @@
 import jsPDF from "jspdf"
-import type { Product, CompanyInfo, JewelryCategory } from "./types"
+import type { CompanyInfo } from "./types"
 
-// Colores de lujo - Negro mate, Dorado y Esmeralda
-const COLORS = {
-  black: { r: 10, g: 10, b: 10 },        // #0A0A0A
-  blackSoft: { r: 17, g: 17, b: 17 },     // #111111
-  blackCard: { r: 22, g: 22, b: 22 },     // #161616
-  gold: { r: 212, g: 175, b: 55 },        // #D4AF37
-  goldLight: { r: 229, g: 199, b: 97 },   // #E5C761
-  goldDark: { r: 163, g: 136, b: 41 },    // #A38829
-  emerald: { r: 4, g: 120, b: 87 },       // #047857
-  emeraldLight: { r: 5, g: 150, b: 105 }, // #059669
-  emeraldDark: { r: 6, g: 95, b: 70 },    // #065F46
-  cream: { r: 245, g: 245, b: 240 },      // #F5F5F0
-  gray: { r: 139, g: 139, b: 122 },       // #8B8B7A
+/**
+ * Catálogo PDF con la misma identidad visual de la página web:
+ * fondo crema, verde esmeralda, detalles dorados y las fuentes
+ * Cormorant Garamond (títulos) y Montserrat (textos).
+ */
+
+type RGB = [number, number, number]
+// Colores tomados de app/globals.css (convertidos de oklch a RGB)
+const C = {
+  background: [252, 252, 250] as RGB,
+  cream: [248, 245, 238] as RGB,
+  secondary: [245, 241, 234] as RGB,
+  card: [255, 255, 255] as RGB,
+  foreground: [29, 20, 13] as RGB,
+  muted: [108, 97, 88] as RGB,
+  border: [225, 221, 215] as RGB,
+  emerald: [0, 102, 65] as RGB,
+  emeraldLight: [49, 131, 93] as RGB,
+  gold: [209, 168, 75] as RGB,
+  goldDark: [177, 136, 39] as RGB,
 }
 
-// Orden de categorías
-const CATEGORY_ORDER: JewelryCategory[] = [
-  "Anillos",
-  "Collares",
-  "Aretes",
-  "Pulseras",
-  "Pendientes",
-  "Cadenas",
-  "Topos",
-]
+const CATEGORY_ORDER = ["Anillos", "Collares", "Aretes", "Topos", "Pulseras", "Pendientes", "Cadenas"]
 
-export async function generateCatalogPDF(
-  companyInfo: CompanyInfo,
-  products: Product[]
-): Promise<void> {
-  const doc = new jsPDF()
-  const pageWidth = doc.internal.pageSize.getWidth()
-  const pageHeight = doc.internal.pageSize.getHeight()
-  const margin = 15
-  const contentWidth = pageWidth - margin * 2
-  let yPosition = margin
+export interface CatalogItem {
+  id: string
+  code?: string
+  name: string
+  price: number
+  description?: string
+  image?: string
+  category?: string
+  material?: string
+  availableMaterials?: string[]
+  weight?: string
+  collection?: string
+}
 
-  // Helper: Nueva página si es necesario
-  const checkNewPage = (requiredSpace: number) => {
-    if (yPosition + requiredSpace > pageHeight - 30) {
+// ---------- utilidades de carga ----------
+async function toBase64(buf: ArrayBuffer) {
+  let bin = ""
+  const bytes = new Uint8Array(buf)
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return btoa(bin)
+}
+
+async function loadFonts(doc: jsPDF) {
+  const fonts: [string, string, string][] = [
+    ["Cormorant-Medium.ttf", "Cormorant", "normal"],
+    ["Cormorant-SemiBold.ttf", "Cormorant", "bold"],
+    ["Cormorant-Italic.ttf", "Cormorant", "italic"],
+    ["Montserrat-Regular.ttf", "Montserrat", "normal"],
+    ["Montserrat-Medium.ttf", "Montserrat", "bold"],
+  ]
+  try {
+    for (const [file, name, style] of fonts) {
+      const res = await fetch(`/fonts/${file}`)
+      if (!res.ok) throw new Error(file)
+      doc.addFileToVFS(file, await toBase64(await res.arrayBuffer()))
+      doc.addFont(file, name, style)
+    }
+    return { serif: "Cormorant", sans: "Montserrat" }
+  } catch {
+    return { serif: "times", sans: "helvetica" }
+  }
+}
+
+/** Carga una imagen y la recorta al formato pedido (como object-cover en la web) */
+async function loadImage(url: string, opts: { square?: boolean; png?: boolean; max?: number } = {}) {
+  try {
+    const blob = await (await fetch(url)).blob()
+    const bmp = await createImageBitmap(blob)
+    const max = opts.max ?? 900
+    let sx = 0, sy = 0, sw = bmp.width, sh = bmp.height
+    if (opts.square) {
+      const side = Math.min(bmp.width, bmp.height)
+      sx = (bmp.width - side) / 2
+      sy = (bmp.height - side) / 2
+      sw = sh = side
+    }
+    const scale = Math.min(1, max / Math.max(sw, sh))
+    const canvas = document.createElement("canvas")
+    canvas.width = Math.round(sw * scale)
+    canvas.height = Math.round(sh * scale)
+    const ctx = canvas.getContext("2d")!
+    if (!opts.png) {
+      ctx.fillStyle = "#ffffff"
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+    }
+    ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height)
+    bmp.close()
+    return {
+      data: opts.png ? canvas.toDataURL("image/png") : canvas.toDataURL("image/jpeg", 0.86),
+      ratio: canvas.width / canvas.height,
+    }
+  } catch {
+    return null
+  }
+}
+
+const formatCOP = (n: number) =>
+  new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(n)
+
+// ---------- generador ----------
+export async function generateCatalogPDF(companyInfo: CompanyInfo, products: CatalogItem[]): Promise<void> {
+  const doc = new jsPDF({ unit: "mm", format: "a4" })
+  const W = doc.internal.pageSize.getWidth()
+  const H = doc.internal.pageSize.getHeight()
+  const M = 16
+  const F = await loadFonts(doc)
+
+  const fill = (c: RGB) => doc.setFillColor(c[0], c[1], c[2])
+  const stroke = (c: RGB) => doc.setDrawColor(c[0], c[1], c[2])
+  const ink = (c: RGB) => doc.setTextColor(c[0], c[1], c[2])
+  const font = (family: string, style: string, size: number) => {
+    doc.setFont(family, style)
+    doc.setFontSize(size)
+  }
+  /** Texto con espaciado entre letras, bien centrado (jsPDF no centra bien con charSpace) */
+  const spaced = (text: string, x: number, y: number, space: number, align: "center" | "left" = "center") => {
+    const w = doc.getTextWidth(text) + space * (text.length - 1)
+    doc.text(text, align === "center" ? x - w / 2 : x, y, { charSpace: space })
+    return w
+  }
+  const diamond = (x: number, y: number, r: number, c: RGB) => {
+    fill(c)
+    doc.triangle(x, y - r, x - r * 0.75, y, x + r * 0.75, y, "F")
+    doc.triangle(x, y + r, x - r * 0.75, y, x + r * 0.75, y, "F")
+  }
+  const divider = (y: number, half = 22) => {
+    stroke(C.gold)
+    doc.setLineWidth(0.35)
+    doc.line(W / 2 - half, y, W / 2 - 4, y)
+    doc.line(W / 2 + 4, y, W / 2 + half, y)
+    diamond(W / 2, y, 1.8, C.emerald)
+  }
+
+  const brandName = companyInfo.name?.trim() || "Herencia San Martín"
+  const logo = await loadImage(companyInfo.logo || "/logo.png", { png: true, max: 600 })
+
+  // ================= PORTADA =================
+  fill(C.cream)
+  doc.rect(0, 0, W, H, "F")
+  stroke(C.gold)
+  doc.setLineWidth(0.4)
+  doc.rect(10, 10, W - 20, H - 20)
+  doc.setLineWidth(0.15)
+  doc.rect(12.5, 12.5, W - 25, H - 25)
+
+  let y = 52
+  if (logo) {
+    const h = 42
+    const w = Math.min(h * logo.ratio, 90)
+    doc.addImage(logo.data, "PNG", W / 2 - w / 2, y, w, w / logo.ratio)
+    y += w / logo.ratio + 18
+  } else {
+    y += 30
+  }
+
+  font(F.sans, "normal", 8.5)
+  ink(C.emerald)
+  spaced("NUESTRA COLECCIÓN", W / 2, y, 1.6)
+
+  y += 14
+  font(F.serif, "bold", 34)
+  ink(C.foreground)
+  const nameLines = doc.splitTextToSize(brandName, W - 60)
+  doc.text(nameLines, W / 2, y, { align: "center", lineHeightFactor: 1.05 })
+  y += nameLines.length * 12 + 2
+
+  divider(y)
+  y += 13
+
+  font(F.serif, "italic", 20)
+  ink(C.emerald)
+  doc.text(companyInfo.catalogTitle || "Catálogo Exclusivo", W / 2, y, { align: "center" })
+
+  if (companyInfo.slogan) {
+    y += 10
+    font(F.sans, "normal", 9.5)
+    ink(C.muted)
+    doc.text(doc.splitTextToSize(companyInfo.slogan, W - 70), W / 2, y, { align: "center" })
+  }
+
+  // Banda inferior verde con el contacto
+  const bandH = 34
+  fill(C.emerald)
+  doc.rect(12.5, H - 12.5 - bandH, W - 25, bandH, "F")
+  font(F.sans, "normal", 8.5)
+  ink(C.cream)
+  const contact = [companyInfo.phone, companyInfo.email].filter(Boolean).join("   ·   ")
+  let cy = H - 12.5 - bandH + 13
+  if (contact) {
+    doc.text(contact, W / 2, cy, { align: "center" })
+    cy += 6
+  }
+  if (companyInfo.address) doc.text(companyInfo.address, W / 2, cy, { align: "center" })
+  if (companyInfo.website) {
+    cy += 6
+    ink(C.gold)
+    doc.text(companyInfo.website, W / 2, cy, { align: "center" })
+  }
+
+  // ================= PÁGINAS INTERIORES =================
+  const header = () => {
+    fill(C.background)
+    doc.rect(0, 0, W, H, "F")
+    font(F.serif, "bold", 13)
+    ink(C.emerald)
+    spaced("ESMERALDAS", M, 15, 0.8, "left")
+    font(F.sans, "normal", 7)
+    ink(C.muted)
+    spaced(brandName.toUpperCase(), M, 20, 0.5, "left")
+    font(F.serif, "italic", 11)
+    ink(C.muted)
+    doc.text(companyInfo.catalogTitle || "Catálogo", W - M, 17, { align: "right" })
+    stroke(C.border)
+    doc.setLineWidth(0.3)
+    doc.line(M, 25, W - M, 25)
+  }
+
+  // Agrupar por categoría, respetando el orden de la web
+  const groups = new Map<string, CatalogItem[]>()
+  for (const p of products) {
+    const cat = p.category || "Otras piezas"
+    groups.set(cat, [...(groups.get(cat) ?? []), p])
+  }
+  const cats = [...groups.keys()].sort((a, b) => {
+    const ia = CATEGORY_ORDER.indexOf(a), ib = CATEGORY_ORDER.indexOf(b)
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)
+  })
+
+  // Rejilla de 3 columnas, como la tarjeta de producto de la tienda
+  const cols = 3
+  const gap = 7
+  const cardW = (W - M * 2 - gap * (cols - 1)) / cols
+  const imgH = cardW
+  const textH = 32
+  const cardH = imgH + textH
+  const top = 34
+  const bottom = H - 22
+
+  doc.addPage()
+  header()
+  y = top
+
+  const sectionTitle = (cat: string, count: number) => {
+    if (y + 26 + cardH > bottom) {
       doc.addPage()
-      addLuxuryPageDecoration()
-      yPosition = margin + 15
-      return true
+      header()
+      y = top
     }
-    return false
+    font(F.sans, "normal", 7.5)
+    ink(C.emerald)
+    spaced("SELECCIÓN EXCLUSIVA", W / 2, y + 2, 1.4)
+    font(F.serif, "bold", 24)
+    ink(C.foreground)
+    doc.text(cat, W / 2, y + 12, { align: "center" })
+    font(F.sans, "normal", 7.5)
+    ink(C.muted)
+    doc.text(`${count} ${count === 1 ? "pieza" : "piezas"}`, W / 2, y + 18, { align: "center" })
+    y += 26
   }
 
-  // Decoración de página de lujo
-  const addLuxuryPageDecoration = () => {
-    // Fondo negro mate
-    doc.setFillColor(COLORS.black.r, COLORS.black.g, COLORS.black.b)
-    doc.rect(0, 0, pageWidth, pageHeight, "F")
+  for (const cat of cats) {
+    const items = groups.get(cat)!
+    sectionTitle(cat, items.length)
 
-    // Patrón geométrico sutil (líneas doradas)
-    doc.setDrawColor(COLORS.gold.r, COLORS.gold.g, COLORS.gold.b)
-    doc.setLineWidth(0.1)
-    for (let i = 0; i < pageWidth; i += 30) {
-      doc.line(i, 0, i, pageHeight)
-    }
-    for (let i = 0; i < pageHeight; i += 30) {
-      doc.line(0, i, pageWidth, i)
-    }
-
-    // Borde superior dorado
-    doc.setFillColor(COLORS.gold.r, COLORS.gold.g, COLORS.gold.b)
-    doc.rect(0, 0, pageWidth, 4, "F")
-    
-    // Borde inferior dorado
-    doc.rect(0, pageHeight - 4, pageWidth, 4, "F")
-
-    // Líneas laterales doradas decorativas
-    doc.setLineWidth(0.5)
-    doc.line(8, 10, 8, pageHeight - 10)
-    doc.line(pageWidth - 8, 10, pageWidth - 8, pageHeight - 10)
-  }
-
-  // Helper: Cargar imagen como JPEG base64 (convierte WEBP/PNG para que jsPDF la acepte)
-  const loadImageAsBase64 = async (url: string, asPng = false): Promise<string | null> => {
-    try {
-      const response = await fetch(url)
-      const blob = await response.blob()
-      const bitmap = await createImageBitmap(blob)
-      const max = 900
-      const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height))
-      const canvas = document.createElement("canvas")
-      canvas.width = Math.round(bitmap.width * scale)
-      canvas.height = Math.round(bitmap.height * scale)
-      const ctx = canvas.getContext("2d")!
-      if (!asPng) {
-        ctx.fillStyle = "#ffffff"
-        ctx.fillRect(0, 0, canvas.width, canvas.height)
+    for (let i = 0; i < items.length; i++) {
+      const col = i % cols
+      if (col === 0 && i > 0) y += cardH + gap
+      if (col === 0 && y + cardH > bottom) {
+        doc.addPage()
+        header()
+        y = top
       }
-      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-      bitmap.close()
-      // El logo se mantiene en PNG para conservar la transparencia
-      return asPng ? canvas.toDataURL("image/png") : canvas.toDataURL("image/jpeg", 0.85)
-    } catch {
-      return null
-    }
-  }
+      const p = items[i]
+      const x = M + col * (cardW + gap)
 
-  // === PORTADA ELEGANTE ===
-  // Fondo negro
-  doc.setFillColor(COLORS.black.r, COLORS.black.g, COLORS.black.b)
-  doc.rect(0, 0, pageWidth, pageHeight, "F")
+      // Tarjeta
+      fill(C.card)
+      stroke(C.border)
+      doc.setLineWidth(0.25)
+      doc.roundedRect(x, y, cardW, cardH, 1.5, 1.5, "FD")
 
-  // Patrón geométrico en la portada
-  doc.setDrawColor(COLORS.gold.r, COLORS.gold.g, COLORS.gold.b)
-  doc.setLineWidth(0.05)
-  for (let i = 0; i < pageWidth; i += 20) {
-    doc.line(i, 0, i, pageHeight)
-  }
-  for (let i = 0; i < pageHeight; i += 20) {
-    doc.line(0, i, pageWidth, i)
-  }
-
-  // Marco dorado exterior
-  doc.setDrawColor(COLORS.gold.r, COLORS.gold.g, COLORS.gold.b)
-  doc.setLineWidth(2)
-  doc.rect(10, 10, pageWidth - 20, pageHeight - 20)
-  doc.setLineWidth(0.5)
-  doc.rect(14, 14, pageWidth - 28, pageHeight - 28)
-
-  // Diamante decorativo superior
-  doc.setFillColor(COLORS.gold.r, COLORS.gold.g, COLORS.gold.b)
-  const diamondY = 35
-  doc.triangle(pageWidth / 2, diamondY - 8, pageWidth / 2 - 6, diamondY, pageWidth / 2 + 6, diamondY, "F")
-  doc.triangle(pageWidth / 2, diamondY + 8, pageWidth / 2 - 6, diamondY, pageWidth / 2 + 6, diamondY, "F")
-
-  // Logo centrado
-  if (companyInfo.logo) {
-    try {
-      const logoBase64 = await loadImageAsBase64(companyInfo.logo, true)
-      if (logoBase64) {
-        // Marco dorado para el logo
-        doc.setDrawColor(COLORS.gold.r, COLORS.gold.g, COLORS.gold.b)
-        doc.setLineWidth(1)
-        doc.rect(pageWidth / 2 - 27, 48, 54, 54)
-        doc.addImage(logoBase64, "PNG", pageWidth / 2 - 25, 50, 50, 50)
-      }
-    } catch {
-      // Logo failed
-    }
-  }
-
-  // Nombre de la empresa
-  yPosition = 120
-  doc.setFontSize(36)
-  doc.setFont("helvetica", "bold")
-  doc.setTextColor(COLORS.cream.r, COLORS.cream.g, COLORS.cream.b)
-  doc.text("HERENCIA", pageWidth / 2, yPosition, { align: "center" })
-
-  yPosition += 14
-  doc.setFontSize(18)
-  doc.setFont("helvetica", "normal")
-  doc.setTextColor(COLORS.gold.r, COLORS.gold.g, COLORS.gold.b)
-  doc.text("SAN MARTÍN", pageWidth / 2, yPosition, { align: "center", charSpace: 8 })
-
-  // Línea decorativa dorada
-  yPosition += 15
-  doc.setDrawColor(COLORS.gold.r, COLORS.gold.g, COLORS.gold.b)
-  doc.setLineWidth(1)
-  doc.line(pageWidth / 2 - 50, yPosition, pageWidth / 2 + 50, yPosition)
-  
-  // Diamante central
-  const midDiamond = yPosition + 10
-  doc.setFillColor(COLORS.emerald.r, COLORS.emerald.g, COLORS.emerald.b)
-  doc.triangle(pageWidth / 2, midDiamond - 5, pageWidth / 2 - 4, midDiamond, pageWidth / 2 + 4, midDiamond, "F")
-  doc.triangle(pageWidth / 2, midDiamond + 5, pageWidth / 2 - 4, midDiamond, pageWidth / 2 + 4, midDiamond, "F")
-
-  // Título del catálogo
-  yPosition += 35
-  doc.setFontSize(14)
-  doc.setFont("helvetica", "bold")
-  doc.setTextColor(COLORS.cream.r, COLORS.cream.g, COLORS.cream.b)
-  doc.text(
-    companyInfo.catalogTitle || "CATÁLOGO EXCLUSIVO",
-    pageWidth / 2,
-    yPosition,
-    { align: "center" }
-  )
-
-  // Año
-  yPosition += 10
-  doc.setFontSize(12)
-  doc.setFont("helvetica", "normal")
-  doc.setTextColor(COLORS.gold.r, COLORS.gold.g, COLORS.gold.b)
-  doc.text(new Date().getFullYear().toString(), pageWidth / 2, yPosition, {
-    align: "center",
-  })
-
-  // Slogan
-  yPosition += 30
-  doc.setFontSize(11)
-  doc.setFont("helvetica", "italic")
-  doc.setTextColor(COLORS.gray.r, COLORS.gray.g, COLORS.gray.b)
-  doc.text(
-    "Joyería Fina con Esmeraldas Colombianas",
-    pageWidth / 2,
-    yPosition,
-    { align: "center" }
-  )
-
-  // Información de contacto en portada
-  yPosition = pageHeight - 55
-  doc.setFontSize(9)
-  doc.setFont("helvetica", "normal")
-  doc.setTextColor(COLORS.gray.r, COLORS.gray.g, COLORS.gray.b)
-
-  if (companyInfo.address) {
-    doc.text(companyInfo.address, pageWidth / 2, yPosition, { align: "center" })
-    yPosition += 6
-  }
-  if (companyInfo.phone) {
-    doc.text(companyInfo.phone, pageWidth / 2, yPosition, { align: "center" })
-    yPosition += 6
-  }
-  if (companyInfo.email) {
-    doc.text(companyInfo.email, pageWidth / 2, yPosition, { align: "center" })
-  }
-
-  // === PÁGINAS DE PRODUCTOS ===
-  doc.addPage()
-  addLuxuryPageDecoration()
-  yPosition = margin + 20
-
-  // Agrupar productos por categoría
-  const productsByCategory = products.reduce(
-    (acc, product) => {
-      const category = product.category || "Sin categoría"
-      if (!acc[category]) {
-        acc[category] = []
-      }
-      acc[category].push(product)
-      return acc
-    },
-    {} as Record<string, Product[]>
-  )
-
-  // Ordenar categorías
-  const sortedCategories = CATEGORY_ORDER.filter(
-    (cat) => productsByCategory[cat]
-  )
-
-  for (const category of sortedCategories) {
-    const categoryProducts = productsByCategory[category]
-    if (!categoryProducts) continue
-
-    // Encabezado de categoría elegante
-    checkNewPage(50)
-
-    // Fondo de categoría con gradiente esmeralda
-    doc.setFillColor(COLORS.emerald.r, COLORS.emerald.g, COLORS.emerald.b)
-    doc.roundedRect(margin, yPosition - 2, contentWidth, 16, 2, 2, "F")
-
-    // Borde dorado
-    doc.setDrawColor(COLORS.gold.r, COLORS.gold.g, COLORS.gold.b)
-    doc.setLineWidth(0.8)
-    doc.roundedRect(margin, yPosition - 2, contentWidth, 16, 2, 2)
-
-    // Diamante decorativo
-    const catDiamondX = margin + 12
-    const catDiamondY = yPosition + 6
-    doc.setFillColor(COLORS.gold.r, COLORS.gold.g, COLORS.gold.b)
-    doc.triangle(catDiamondX, catDiamondY - 4, catDiamondX - 3, catDiamondY, catDiamondX + 3, catDiamondY, "F")
-    doc.triangle(catDiamondX, catDiamondY + 4, catDiamondX - 3, catDiamondY, catDiamondX + 3, catDiamondY, "F")
-
-    // Texto de categoría
-    doc.setFontSize(13)
-    doc.setFont("helvetica", "bold")
-    doc.setTextColor(COLORS.cream.r, COLORS.cream.g, COLORS.cream.b)
-    doc.text(category.toUpperCase(), margin + 22, yPosition + 8)
-
-    // Cantidad de productos
-    doc.setFontSize(9)
-    doc.setFont("helvetica", "normal")
-    doc.setTextColor(COLORS.goldLight.r, COLORS.goldLight.g, COLORS.goldLight.b)
-    doc.text(
-      `${categoryProducts.length} pieza${categoryProducts.length > 1 ? "s" : ""}`,
-      pageWidth - margin - 8,
-      yPosition + 8,
-      { align: "right" }
-    )
-
-    yPosition += 25
-
-    // Productos en categoría
-    for (const product of categoryProducts) {
-      const productHeight = 72
-      checkNewPage(productHeight)
-
-      const productStartY = yPosition
-
-      // Fondo de producto con borde de lujo
-      doc.setFillColor(COLORS.blackCard.r, COLORS.blackCard.g, COLORS.blackCard.b)
-      doc.setDrawColor(COLORS.gold.r, COLORS.gold.g, COLORS.gold.b)
-      doc.setLineWidth(0.3)
-      doc.roundedRect(margin, yPosition, contentWidth, 65, 3, 3, "FD")
-
-      // Línea lateral esmeralda
-      doc.setFillColor(COLORS.emerald.r, COLORS.emerald.g, COLORS.emerald.b)
-      doc.rect(margin, yPosition, 4, 65, "F")
-
-      // Imagen del producto
-      const imgX = margin + 10
-      const imgY = yPosition + 5
-      const imgSize = 55
-
-      if (product.image) {
-        try {
-          const imgBase64 = await loadImageAsBase64(product.image)
-          if (imgBase64) {
-            // Marco dorado para la imagen
-            doc.setDrawColor(COLORS.gold.r, COLORS.gold.g, COLORS.gold.b)
-            doc.setLineWidth(1)
-            doc.rect(imgX - 1, imgY - 1, imgSize + 2, imgSize + 2)
-            doc.addImage(imgBase64, "JPEG", imgX, imgY, imgSize, imgSize)
-          }
-        } catch {
-          drawLuxuryImagePlaceholder(doc, imgX, imgY, imgSize)
-        }
+      // Imagen
+      const img = p.image ? await loadImage(p.image, { square: true, max: 700 }) : null
+      if (img) {
+        doc.addImage(img.data, "JPEG", x + 0.3, y + 0.3, cardW - 0.6, imgH - 0.6)
       } else {
-        drawLuxuryImagePlaceholder(doc, imgX, imgY, imgSize)
+        fill(C.secondary)
+        doc.rect(x + 0.3, y + 0.3, cardW - 0.6, imgH - 0.6, "F")
+        diamond(x + cardW / 2, y + imgH / 2 - 3, 5, C.border)
+        font(F.sans, "normal", 7)
+        ink(C.muted)
+        doc.text("Imagen no disponible", x + cardW / 2, y + imgH / 2 + 8, { align: "center" })
       }
 
-      // Detalles del producto
-      const textX = imgX + imgSize + 12
-      const textWidth = contentWidth - imgSize - 35
-      let textY = yPosition + 10
+      // Textos (mismo orden que la tarjeta de la tienda)
+      let ty = y + imgH + 7
+      font(F.serif, "bold", 12)
+      ink(C.foreground)
+      const title = doc.splitTextToSize(p.name, cardW - 8).slice(0, 2)
+      doc.text(title, x + 4, ty, { lineHeightFactor: 1.05 })
+      ty += title.length * 4.6
 
-      // Código del producto con estilo
-      doc.setFontSize(8)
-      doc.setFont("helvetica", "bold")
-      doc.setTextColor(COLORS.gold.r, COLORS.gold.g, COLORS.gold.b)
-      doc.text(`REF: ${product.code || "N/A"}`, textX, textY)
-
-      // Nombre del producto
-      textY += 8
-      doc.setFontSize(14)
-      doc.setFont("helvetica", "bold")
-      doc.setTextColor(COLORS.cream.r, COLORS.cream.g, COLORS.cream.b)
-      const nameLines = doc.splitTextToSize(product.name, textWidth - 45)
-      doc.text(nameLines[0], textX, textY)
-
-      // Precio destacado con fondo
-      doc.setFillColor(COLORS.gold.r, COLORS.gold.g, COLORS.gold.b)
-      const priceText = `$${product.price.toLocaleString("es-CO")}`
-      const priceWidth = doc.getTextWidth(priceText) + 10
-      doc.roundedRect(pageWidth - margin - priceWidth - 5, textY - 7, priceWidth + 4, 10, 1, 1, "F")
-      doc.setFontSize(11)
-      doc.setFont("helvetica", "bold")
-      doc.setTextColor(COLORS.black.r, COLORS.black.g, COLORS.black.b)
-      doc.text(priceText, pageWidth - margin - 7, textY, { align: "right" })
-
-      // Colección
-      textY += 8
-      doc.setFontSize(9)
-      doc.setFont("helvetica", "italic")
-      doc.setTextColor(COLORS.goldLight.r, COLORS.goldLight.g, COLORS.goldLight.b)
-      if (product.collection) {
-        doc.text(`Colección: ${product.collection}`, textX, textY)
+      font(F.sans, "normal", 7.5)
+      ink(C.muted)
+      const meta = [p.material, p.weight].filter(Boolean).join(" · ")
+      if (meta) {
+        doc.text(doc.splitTextToSize(meta, cardW - 8)[0], x + 4, ty)
+        ty += 4.2
+      }
+      if (p.collection) {
+        ink(C.emeraldLight)
+        doc.text(doc.splitTextToSize(`Colección ${p.collection}`, cardW - 8)[0], x + 4, ty)
+        ty += 4.2
       }
 
-      // Material principal
-      textY += 7
-      doc.setFont("helvetica", "bold")
-      doc.setTextColor(COLORS.emerald.r, COLORS.emerald.g, COLORS.emerald.b)
-      doc.text(`Material: ${product.material || "No especificado"}`, textX, textY)
-
-      // Peso
-      if (product.weight) {
-        doc.setFont("helvetica", "normal")
-        doc.setTextColor(COLORS.gray.r, COLORS.gray.g, COLORS.gray.b)
-        doc.text(`  |  Peso: ${product.weight}`, textX + 55, textY)
+      // Precio y referencia al pie de la tarjeta
+      const baseY = y + cardH - 5
+      font(F.sans, "bold", 10.5)
+      ink(C.emerald)
+      doc.text(formatCOP(p.price), x + 4, baseY)
+      if (p.code) {
+        font(F.sans, "normal", 6.5)
+        ink(C.muted)
+        doc.text(`REF ${p.code}`, x + cardW - 4, baseY, { align: "right" })
       }
-
-      // Materiales disponibles
-      textY += 7
-      doc.setFontSize(8)
-      doc.setFont("helvetica", "normal")
-      doc.setTextColor(COLORS.gray.r, COLORS.gray.g, COLORS.gray.b)
-      if (product.availableMaterials && product.availableMaterials.length > 0) {
-        doc.text(
-          `Disponible en: ${product.availableMaterials.join(", ")}`,
-          textX,
-          textY
-        )
-      }
-
-      // Descripción
-      textY += 7
-      doc.setFontSize(8)
-      doc.setTextColor(COLORS.gray.r, COLORS.gray.g, COLORS.gray.b)
-      if (product.description) {
-        const descLines = doc.splitTextToSize(product.description, textWidth)
-        doc.text(descLines.slice(0, 2), textX, textY)
-      }
-
-      yPosition = productStartY + 70
     }
-
-    yPosition += 10
+    y += cardH + gap + 6
   }
 
-  // === CONTRAPORTADA ELEGANTE ===
+  // ================= CONTRAPORTADA =================
   doc.addPage()
-  
-  // Fondo negro
-  doc.setFillColor(COLORS.black.r, COLORS.black.g, COLORS.black.b)
-  doc.rect(0, 0, pageWidth, pageHeight, "F")
+  fill(C.emerald)
+  doc.rect(0, 0, W, H, "F")
+  stroke(C.gold)
+  doc.setLineWidth(0.4)
+  doc.rect(10, 10, W - 20, H - 20)
 
-  // Patrón geométrico
-  doc.setDrawColor(COLORS.gold.r, COLORS.gold.g, COLORS.gold.b)
-  doc.setLineWidth(0.05)
-  for (let i = 0; i < pageWidth; i += 20) {
-    doc.line(i, 0, i, pageHeight)
+  y = 70
+  if (logo) {
+    const h = 30
+    const w = Math.min(h * logo.ratio, 70)
+    fill(C.cream)
+    doc.circle(W / 2, y + w / logo.ratio / 2, Math.max(w, w / logo.ratio) / 2 + 8, "F")
+    doc.addImage(logo.data, "PNG", W / 2 - w / 2, y, w, w / logo.ratio)
+    y += w / logo.ratio + 26
   }
-  for (let i = 0; i < pageHeight; i += 20) {
-    doc.line(0, i, pageWidth, i)
+  font(F.sans, "normal", 8.5)
+  ink(C.gold)
+  spaced("EXPERIENCIA PREMIUM", W / 2, y, 1.6)
+  y += 13
+  font(F.serif, "bold", 30)
+  ink(C.cream)
+  doc.text("Contáctanos", W / 2, y, { align: "center" })
+  y += 9
+  stroke(C.gold)
+  doc.setLineWidth(0.35)
+  doc.line(W / 2 - 22, y, W / 2 + 22, y)
+  y += 13
+  font(F.sans, "normal", 10)
+  ink(C.cream)
+  for (const line of [companyInfo.phone, companyInfo.email, companyInfo.address, companyInfo.website].filter(Boolean) as string[]) {
+    doc.text(line, W / 2, y, { align: "center" })
+    y += 8
   }
+  y += 10
+  font(F.serif, "italic", 14)
+  ink(C.gold)
+  doc.text("Joyería fina con esmeraldas colombianas", W / 2, y, { align: "center" })
+  font(F.sans, "normal", 7)
+  ink(C.cream)
+  doc.text("Precios sujetos a cambio sin previo aviso · Cada pieza incluye certificado de autenticidad", W / 2, H - 22, { align: "center" })
 
-  // Marco dorado
-  doc.setDrawColor(COLORS.gold.r, COLORS.gold.g, COLORS.gold.b)
-  doc.setLineWidth(2)
-  doc.rect(10, 10, pageWidth - 20, pageHeight - 20)
-  doc.setLineWidth(0.5)
-  doc.rect(14, 14, pageWidth - 28, pageHeight - 28)
-
-  // Logo
-  yPosition = 55
-  if (companyInfo.logo) {
-    try {
-      const logoBase64 = await loadImageAsBase64(companyInfo.logo, true)
-      if (logoBase64) {
-        doc.setDrawColor(COLORS.gold.r, COLORS.gold.g, COLORS.gold.b)
-        doc.setLineWidth(1)
-        doc.rect(pageWidth / 2 - 22, yPosition - 2, 44, 44)
-        doc.addImage(logoBase64, "PNG", pageWidth / 2 - 20, yPosition, 40, 40)
-      }
-    } catch {
-      // Logo failed
-    }
-  }
-
-  // Mensaje de agradecimiento
-  yPosition = 115
-  doc.setFontSize(22)
-  doc.setFont("helvetica", "bold")
-  doc.setTextColor(COLORS.gold.r, COLORS.gold.g, COLORS.gold.b)
-  doc.text("Gracias por su Preferencia", pageWidth / 2, yPosition, {
-    align: "center",
-  })
-
-  // Línea decorativa
-  yPosition += 12
-  doc.setDrawColor(COLORS.gold.r, COLORS.gold.g, COLORS.gold.b)
-  doc.setLineWidth(0.5)
-  doc.line(pageWidth / 2 - 40, yPosition, pageWidth / 2 + 40, yPosition)
-
-  // Diamante
-  const backDiamond = yPosition + 10
-  doc.setFillColor(COLORS.emerald.r, COLORS.emerald.g, COLORS.emerald.b)
-  doc.triangle(pageWidth / 2, backDiamond - 5, pageWidth / 2 - 4, backDiamond, pageWidth / 2 + 4, backDiamond, "F")
-  doc.triangle(pageWidth / 2, backDiamond + 5, pageWidth / 2 - 4, backDiamond, pageWidth / 2 + 4, backDiamond, "F")
-
-  yPosition += 25
-  doc.setFontSize(11)
-  doc.setFont("helvetica", "normal")
-  doc.setTextColor(COLORS.cream.r, COLORS.cream.g, COLORS.cream.b)
-  doc.text(
-    "Cada pieza es elaborada con la más alta calidad",
-    pageWidth / 2,
-    yPosition,
-    { align: "center" }
-  )
-  yPosition += 7
-  doc.text(
-    "y el compromiso de nuestra herencia artesanal.",
-    pageWidth / 2,
-    yPosition,
-    { align: "center" }
-  )
-
-  // Información de contacto
-  yPosition += 30
-  doc.setFontSize(10)
-  doc.setTextColor(COLORS.gray.r, COLORS.gray.g, COLORS.gray.b)
-
-  if (companyInfo.address) {
-    doc.text(companyInfo.address, pageWidth / 2, yPosition, { align: "center" })
-    yPosition += 8
-  }
-  if (companyInfo.phone) {
-    doc.text(`Teléfono: ${companyInfo.phone}`, pageWidth / 2, yPosition, {
-      align: "center",
-    })
-    yPosition += 8
-  }
-  if (companyInfo.email) {
-    doc.text(`Email: ${companyInfo.email}`, pageWidth / 2, yPosition, {
-      align: "center",
-    })
-  }
-
-  // Nombre de la marca
-  yPosition = pageHeight - 50
-  doc.setFontSize(16)
-  doc.setFont("helvetica", "bold")
-  doc.setTextColor(COLORS.cream.r, COLORS.cream.g, COLORS.cream.b)
-  doc.text("HERENCIA SAN MARTÍN", pageWidth / 2, yPosition, { align: "center" })
-
-  // Fecha de generación
-  yPosition += 15
-  doc.setFontSize(8)
-  doc.setTextColor(COLORS.gray.r, COLORS.gray.g, COLORS.gray.b)
-  const currentDate = new Date().toLocaleDateString("es-ES", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  })
-  doc.text(`Catálogo generado: ${currentDate}`, pageWidth / 2, yPosition, {
-    align: "center",
-  })
-
-  // === NUMERACIÓN DE PÁGINAS ===
-  const totalPages = doc.getNumberOfPages()
-  for (let i = 2; i < totalPages; i++) {
+  // ================= PIE Y NUMERACIÓN =================
+  const total = doc.getNumberOfPages()
+  for (let i = 2; i < total; i++) {
     doc.setPage(i)
-    doc.setFontSize(8)
-    doc.setTextColor(COLORS.gold.r, COLORS.gold.g, COLORS.gold.b)
-    doc.text(`${i - 1}`, pageWidth / 2, pageHeight - 8, { align: "center" })
+    stroke(C.border)
+    doc.setLineWidth(0.3)
+    doc.line(M, H - 15, W - M, H - 15)
+    font(F.sans, "normal", 7)
+    ink(C.muted)
+    doc.text([companyInfo.phone, companyInfo.email].filter(Boolean).join("  ·  "), M, H - 10)
+    ink(C.emerald)
+    doc.text(`${i - 1} / ${total - 2}`, W - M, H - 10, { align: "right" })
   }
 
-  // Descargar PDF
-  const fileName = `herencia-san-martin-catalogo-${new Date().toISOString().split("T")[0]}.pdf`
+  const fileName = `${(companyInfo.catalogTitle || "catalogo").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w]+/g, "-").toLowerCase()}.pdf`
   doc.save(fileName)
-}
-
-function drawLuxuryImagePlaceholder(
-  doc: jsPDF,
-  x: number,
-  y: number,
-  size: number
-) {
-  doc.setFillColor(22, 22, 22)
-  doc.setDrawColor(COLORS.gold.r, COLORS.gold.g, COLORS.gold.b)
-  doc.setLineWidth(0.5)
-  doc.rect(x, y, size, size, "FD")
-  
-  // Diamante como placeholder
-  const cx = x + size / 2
-  const cy = y + size / 2
-  doc.setFillColor(COLORS.gold.r, COLORS.gold.g, COLORS.gold.b)
-  doc.triangle(cx, cy - 8, cx - 6, cy, cx + 6, cy, "F")
-  doc.triangle(cx, cy + 8, cx - 6, cy, cx + 6, cy, "F")
-  
-  doc.setFontSize(6)
-  doc.setTextColor(COLORS.gray.r, COLORS.gray.g, COLORS.gray.b)
-  doc.text("Sin imagen", cx, cy + 18, { align: "center" })
 }

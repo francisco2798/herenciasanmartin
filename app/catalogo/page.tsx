@@ -38,7 +38,7 @@ export default function CatalogoPage() {
       .then((j) => {
         const list: Product[] = j.products ?? []
         setProducts(list)
-        const top = Math.max(0, ...list.map((p) => p.price))
+        const top = Math.max(0, ...list.map((p) => p.price)) * 10 // tope amplio: el filtro lo recorta al máximo real
         // Filtro por colección desde la URL (?collection=Nombre)
         const col = new URLSearchParams(window.location.search).get("collection")
         setFilters((f) => ({ ...f, priceRange: [0, top], collection: col ? [col] : f.collection }))

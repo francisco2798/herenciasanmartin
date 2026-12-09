@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Diamond, Loader2,FileDown } from "lucide-react"
 import { CompanyInfoForm } from "@/components/gener/company-info-form"
@@ -13,14 +13,32 @@ import type { Product, CompanyInfo } from "@/lib/types"
 export default function CatalogGenerator() {
   const [isGenerating, setIsGenerating] = useState(false)
   const [companyInfo, setCompanyInfo] = useState<CompanyInfo>({
-    name: "Joyería Esmeraldas Herencia de San Martín",
+    name: "Herencia San Martín",
     logo: "",
-    email: "contacto@esmeraldasherencia.com",
-    phone: "+57 310 123 4567",
-    address: "Carrera 7 #45-23, Bogotá, Colombia",
-    catalogTitle: "Catálogo Exclusivo 2026",
-    slogan: "Herencia de San Martín",
+    email: "",
+    phone: "",
+    address: "",
+    catalogTitle: `Catálogo Exclusivo ${new Date().getFullYear()}`,
+    slogan: "Joyería fina con esmeraldas colombianas",
   })
+
+  // Datos de contacto desde Admin → Configuración
+  useEffect(() => {
+    fetch("/api/settings")
+      .then((r) => r.json())
+      .then(({ settings: s }) => {
+        if (!s) return
+        setCompanyInfo((c) => ({
+          ...c,
+          name: s.storeName || c.name,
+          email: c.email || s.email,
+          phone: c.phone || s.phone,
+          address: c.address || s.address,
+          website: c.website || (typeof window !== "undefined" ? window.location.host : ""),
+        }))
+      })
+      .catch(() => {})
+  }, [])
   const [products, setProducts] = useState<Product[]>([])
 
   const handleAddProduct = (product: Product) => {

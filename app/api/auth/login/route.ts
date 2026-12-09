@@ -31,8 +31,17 @@ export async function POST(req: Request) {
   }
 
   attempts.delete(ip)
+  let token: string
+  try {
+    token = await createSessionToken()
+  } catch {
+    return NextResponse.json(
+      { error: "ADMIN_SESSION_SECRET debe tener al menos 16 caracteres. Corrígelo en Vercel y vuelve a publicar." },
+      { status: 500 },
+    )
+  }
   const res = NextResponse.json({ success: true })
-  res.cookies.set(SESSION_COOKIE, await createSessionToken(), {
+  res.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",

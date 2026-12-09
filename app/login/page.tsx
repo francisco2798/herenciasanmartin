@@ -24,8 +24,8 @@ function LoginForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password }),
       })
-      const json = await res.json()
-      if (!res.ok) throw new Error(json.error || "No se pudo iniciar sesión")
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(json.error || `No se pudo iniciar sesión (error ${res.status})`)
       const next = params.get("next")
       window.location.href = next && next.startsWith("/admin") ? next : "/admin"
     } catch (err: any) {

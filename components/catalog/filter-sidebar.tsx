@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { ChevronDown, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -19,8 +19,53 @@ interface FilterSidebarProps {
 
 const seasons = ["Primavera 2025", "Verano 2025", "Otoño 2024", "Invierno 2024"]
 
+// Paso del deslizador según el rango de precios (≈1000 posiciones, en cifras redondas)
+function niceStep(max: number) {
+  if (max <= 0) return 1000
+  const raw = max / 1000
+  const pow = Math.pow(10, Math.floor(Math.log10(raw)))
+  const n = raw / pow
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * pow
+}
+
+// Casilla de precio: se escribe libre y se aplica al salir o con Enter
+function PriceInput({ label, value, onCommit }: { label: string; value: number; onCommit: (v: number) => void }) {
+  const [text, setText] = useState(String(value))
+  useEffect(() => setText(String(value)), [value])
+  const commit = () => {
+    const n = Number(text.replace(/[^\d]/g, ""))
+    if (Number.isFinite(n)) onCommit(n)
+    else setText(String(value))
+  }
+  return (
+    <label className="flex-1 space-y-1">
+      <span className="text-[11px] uppercase tracking-wide text-muted-foreground font-[family-name:var(--font-montserrat)]">{label}</span>
+      <div className="relative">
+        <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">$</span>
+        <input
+          inputMode="numeric"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => e.key === "Enter" && commit()}
+          className="w-full h-9 rounded-md border border-input bg-background pl-5 pr-2 text-sm font-[family-name:var(--font-montserrat)] focus:outline-none focus:ring-2 focus:ring-primary/40"
+        />
+      </div>
+    </label>
+  )
+}
+
 export function FilterSidebar({ filters, onFiltersChange, maxPrice, collections = [] }: FilterSidebarProps & { collections?: string[] }) {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const step = niceStep(maxPrice)
+  // Tope del deslizador redondeado hacia arriba para que el máximo siempre se alcance
+  const sliderMax = Math.max(step, Math.ceil(maxPrice / step) * step)
+  const [lo, hi] = [Math.max(0, filters.priceRange[0]), Math.min(sliderMax, filters.priceRange[1])]
+  const setRange = (a: number, b: number) => {
+    const min = Math.max(0, Math.min(a, b))
+    const max = Math.min(sliderMax, Math.max(a, b))
+    onFiltersChange({ ...filters, priceRange: [min, max] })
+  }
 
   const updateFilter = (key: keyof FilterOptions, value: unknown) => {
     onFiltersChange({ ...filters, [key]: value })
@@ -54,14 +99,16 @@ export function FilterSidebar({ filters, onFiltersChange, maxPrice, collections 
     filters.priceRange[0] > 0 ||
     filters.priceRange[1] < maxPrice
 
-  const FilterContent = () => (
+  const renderFilters = () => (
     <div className="space-y-6">
-      {hasActiveFilters && (
+      {(
         <Button
           variant="ghost"
           size="sm"
           onClick={clearFilters}
-          className="text-muted-foreground hover:text-foreground w-full justify-start font-[family-name:var(--font-montserrat)]"
+          disabled={!hasActiveFilters}
+          aria-hidden={!hasActiveFilters}
+          className={`text-muted-foreground hover:text-foreground w-full justify-start font-[family-name:var(--font-montserrat)] ${hasActiveFilters ? "" : "invisible"}`}
         >
           <X className="mr-2 h-4 w-4" />
           Limpiar filtros
@@ -75,18 +122,39 @@ export function FilterSidebar({ filters, onFiltersChange, maxPrice, collections 
           <ChevronDown className="h-4 w-4 transition-transform duration-200 [[data-state=open]>&]:rotate-180" />
         </CollapsibleTrigger>
         <CollapsibleContent className="pt-4 pb-2">
-          <Slider
-            value={filters.priceRange}
-            min={0}
-            max={maxPrice}
-            step={500000}
-            onValueChange={(value) => updateFilter("priceRange", value)}
-            className="mb-4"
-          />
-          <div className="flex justify-between text-xs text-muted-foreground font-[family-name:var(--font-montserrat)]">
-            <span>{formatPrice(filters.priceRange[0])}</span>
-            <span>{formatPrice(filters.priceRange[1])}</span>
-          </div>
+          {maxPrice <= 0 ? (
+            <p className="text-xs text-muted-foreground font-[family-name:var(--font-montserrat)]">Sin productos todavía</p>
+          ) : (
+            <>
+              <Slider
+                value={[lo, hi]}
+                min={0}
+                max={sliderMax}
+                step={step}
+                minStepsBetweenThumbs={0}
+                onValueChange={(v) => setRange(v[0], v[1])}
+                className="mb-3 py-3 [&_[data-slot=slider-track]]:h-2 [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-thumb]]:border-2 [&_[data-slot=slider-thumb]]:cursor-grab [&_[data-slot=slider-thumb]:active]:cursor-grabbing"
+              />
+              <div className="flex justify-between text-xs font-medium text-foreground mb-3 font-[family-name:var(--font-montserrat)]">
+                <span>{formatPrice(lo)}</span>
+                <span>{formatPrice(hi)}</span>
+              </div>
+              <div className="flex items-end gap-2">
+                <PriceInput label="Mínimo" value={lo} onCommit={(v) => setRange(v, hi)} />
+                <span className="pb-2 text-muted-foreground">–</span>
+                <PriceInput label="Máximo" value={hi} onCommit={(v) => setRange(lo, v)} />
+              </div>
+              {(lo > 0 || hi < sliderMax) && (
+                <button
+                  type="button"
+                  onClick={() => setRange(0, sliderMax)}
+                  className="mt-3 text-xs text-primary hover:underline font-[family-name:var(--font-montserrat)]"
+                >
+                  Restablecer precio
+                </button>
+              )}
+            </>
+          )}
         </CollapsibleContent>
       </Collapsible>
 
@@ -194,7 +262,7 @@ export function FilterSidebar({ filters, onFiltersChange, maxPrice, collections 
       <aside className="hidden lg:block w-64 shrink-0">
         <div className="sticky top-28">
           <h2 className="text-lg font-semibold mb-6">Filtrar por</h2>
-          <FilterContent />
+          {renderFilters()}
         </div>
       </aside>
 
@@ -216,7 +284,7 @@ export function FilterSidebar({ filters, onFiltersChange, maxPrice, collections 
               <SheetTitle>Filtrar productos</SheetTitle>
             </SheetHeader>
             <div className="mt-6">
-              <FilterContent />
+              {renderFilters()}
             </div>
           </SheetContent>
         </Sheet>
