@@ -1,20 +1,24 @@
 import type React from "react"
 import type { Metadata, Viewport } from "next"
-import { Cormorant_Garamond, Montserrat } from "next/font/google"
+import localFont from "next/font/local"
 import { Analytics } from "@vercel/analytics/next"
 import { CartProvider } from "@/lib/cart-context"
 import "./globals.css"
 
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
+// Fuentes incluidas en el proyecto (app/fonts) para no depender de Google Fonts al publicar
+const cormorant = localFont({
+  src: [
+    { path: "./fonts/CormorantGaramond-var.woff2", weight: "300 700", style: "normal" },
+    { path: "./fonts/CormorantGaramond-Italic-var.woff2", weight: "300 700", style: "italic" },
+  ],
   variable: "--font-cormorant",
+  display: "swap",
 })
 
-const montserrat = Montserrat({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
+const montserrat = localFont({
+  src: [{ path: "./fonts/Montserrat-var.woff2", weight: "100 900", style: "normal" }],
   variable: "--font-montserrat",
+  display: "swap",
 })
 
 // Dirección pública de la página (para que los enlaces compartidos muestren la vista previa)
