@@ -3,6 +3,7 @@
 import type React from "react"
 
 import { useState } from "react"
+import { useStoreSettings } from "@/lib/use-store-settings"
 import { Check, Mail, MapPin, Phone, Clock } from "lucide-react"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
@@ -13,6 +14,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 
 export default function ContactoPage() {
+  const settings = useStoreSettings()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(false)
 
@@ -52,8 +54,8 @@ export default function ContactoPage() {
                 </div>
                 <div>
                   <h3 className="font-semibold mb-1">Teléfono</h3>
-                  <p className="text-muted-foreground font-[family-name:var(--font-montserrat)]">+57 (1) 234-5678</p>
-                  <p className="text-muted-foreground font-[family-name:var(--font-montserrat)]">+57 300 123 4567</p>
+                  <p className="text-muted-foreground font-[family-name:var(--font-montserrat)]">{settings.phone}</p>
+                  <p className="text-muted-foreground font-[family-name:var(--font-montserrat)]">WhatsApp: +{settings.whatsapp}</p>
                 </div>
               </div>
 
@@ -63,12 +65,7 @@ export default function ContactoPage() {
                 </div>
                 <div>
                   <h3 className="font-semibold mb-1">Correo electrónico</h3>
-                  <p className="text-muted-foreground font-[family-name:var(--font-montserrat)]">
-                    contacto@esmeraldaluxe.com
-                  </p>
-                  <p className="text-muted-foreground font-[family-name:var(--font-montserrat)]">
-                    ventas@esmeraldaluxe.com
-                  </p>
+                  <p className="text-muted-foreground font-[family-name:var(--font-montserrat)]">{settings.email}</p>
                 </div>
               </div>
 
@@ -78,8 +75,7 @@ export default function ContactoPage() {
                 </div>
                 <div>
                   <h3 className="font-semibold mb-1">Showroom</h3>
-                  <p className="text-muted-foreground font-[family-name:var(--font-montserrat)]">Calle 82 #11-75</p>
-                  <p className="text-muted-foreground font-[family-name:var(--font-montserrat)]">Bogotá, Colombia</p>
+                  <p className="text-muted-foreground font-[family-name:var(--font-montserrat)]">{settings.address}</p>
                 </div>
               </div>
 

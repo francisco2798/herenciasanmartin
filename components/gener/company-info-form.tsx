@@ -41,14 +41,14 @@ export function CompanyInfoForm({
   }
 
   return (
-    <Card className="border-[#2A2A2A] bg-[#111111]/90 backdrop-blur-sm overflow-hidden">
+    <Card className="border-border bg-card overflow-hidden">
       {/* Gold accent line */}
-      <div className="h-px bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent" />
+      <div className="h-px bg-border" />
       
-      <CardHeader className="border-b border-[#2A2A2A] bg-[#0A0A0A]/50">
-        <CardTitle className="flex items-center gap-3 text-[#F5F5F0] font-serif tracking-wide">
-          <div className="p-2 rounded-lg bg-[#1A1A1A] border border-[#D4AF37]/20">
-            <Building2 className="h-5 w-5 text-[#D4AF37]" />
+      <CardHeader className="border-b border-border bg-secondary/40">
+        <CardTitle className="flex items-center gap-3 text-foreground font-semibold tracking-wide">
+          <div className="p-2 rounded-lg bg-card border border-primary/20">
+            <Building2 className="h-5 w-5 text-primary" />
           </div>
           Información de la Joyería
         </CardTitle>
@@ -58,7 +58,7 @@ export function CompanyInfoForm({
           <div className="space-y-2">
             <Label
               htmlFor="companyName"
-              className="flex items-center gap-2 text-[#D4AF37] text-xs tracking-wide uppercase"
+              className="flex items-center gap-2 text-foreground text-sm font-[family-name:var(--font-montserrat)]"
             >
               <Building2 className="h-3.5 w-3.5" />
               Nombre de la Joyería
@@ -68,14 +68,14 @@ export function CompanyInfoForm({
               placeholder="Joyería Esmeraldas Herencia de San Martín"
               value={companyInfo.name}
               onChange={(e) => handleChange("name", e.target.value)}
-              className="bg-[#1A1A1A] border-[#2A2A2A] text-[#F5F5F0] placeholder:text-[#8B8B7A]/50 focus:border-[#D4AF37] focus:ring-[#D4AF37]/20"
+              className="bg-background border-input text-foreground placeholder:text-muted-foreground/50"
             />
           </div>
 
           <div className="space-y-2">
             <Label
               htmlFor="slogan"
-              className="flex items-center gap-2 text-[#D4AF37] text-xs tracking-wide uppercase"
+              className="flex items-center gap-2 text-foreground text-sm font-[family-name:var(--font-montserrat)]"
             >
               <Quote className="h-3.5 w-3.5" />
               Slogan / Lema
@@ -85,14 +85,14 @@ export function CompanyInfoForm({
               placeholder="Herencia de San Martín"
               value={companyInfo.slogan || ""}
               onChange={(e) => handleChange("slogan", e.target.value)}
-              className="bg-[#1A1A1A] border-[#2A2A2A] text-[#F5F5F0] placeholder:text-[#8B8B7A]/50 focus:border-[#D4AF37] focus:ring-[#D4AF37]/20"
+              className="bg-background border-input text-foreground placeholder:text-muted-foreground/50"
             />
           </div>
 
           <div className="space-y-2">
             <Label
               htmlFor="catalogTitle"
-              className="flex items-center gap-2 text-[#D4AF37] text-xs tracking-wide uppercase"
+              className="flex items-center gap-2 text-foreground text-sm font-[family-name:var(--font-montserrat)]"
             >
               <FileText className="h-3.5 w-3.5" />
               Título del Catálogo
@@ -102,14 +102,14 @@ export function CompanyInfoForm({
               placeholder="Catálogo Exclusivo 2026"
               value={companyInfo.catalogTitle}
               onChange={(e) => handleChange("catalogTitle", e.target.value)}
-              className="bg-[#1A1A1A] border-[#2A2A2A] text-[#F5F5F0] placeholder:text-[#8B8B7A]/50 focus:border-[#D4AF37] focus:ring-[#D4AF37]/20"
+              className="bg-background border-input text-foreground placeholder:text-muted-foreground/50"
             />
           </div>
 
           <div className="space-y-2">
             <Label
               htmlFor="email"
-              className="flex items-center gap-2 text-[#D4AF37] text-xs tracking-wide uppercase"
+              className="flex items-center gap-2 text-foreground text-sm font-[family-name:var(--font-montserrat)]"
             >
               <Mail className="h-3.5 w-3.5" />
               Email
@@ -120,14 +120,14 @@ export function CompanyInfoForm({
               placeholder="contacto@esmeraldasherencia.com"
               value={companyInfo.email}
               onChange={(e) => handleChange("email", e.target.value)}
-              className="bg-[#1A1A1A] border-[#2A2A2A] text-[#F5F5F0] placeholder:text-[#8B8B7A]/50 focus:border-[#D4AF37] focus:ring-[#D4AF37]/20"
+              className="bg-background border-input text-foreground placeholder:text-muted-foreground/50"
             />
           </div>
 
           <div className="space-y-2">
             <Label
               htmlFor="phone"
-              className="flex items-center gap-2 text-[#D4AF37] text-xs tracking-wide uppercase"
+              className="flex items-center gap-2 text-foreground text-sm font-[family-name:var(--font-montserrat)]"
             >
               <Phone className="h-3.5 w-3.5" />
               Teléfono
@@ -137,14 +137,14 @@ export function CompanyInfoForm({
               placeholder="+57 310 123 4567"
               value={companyInfo.phone}
               onChange={(e) => handleChange("phone", e.target.value)}
-              className="bg-[#1A1A1A] border-[#2A2A2A] text-[#F5F5F0] placeholder:text-[#8B8B7A]/50 focus:border-[#D4AF37] focus:ring-[#D4AF37]/20"
+              className="bg-background border-input text-foreground placeholder:text-muted-foreground/50"
             />
           </div>
 
           <div className="space-y-2">
             <Label
               htmlFor="address"
-              className="flex items-center gap-2 text-[#D4AF37] text-xs tracking-wide uppercase"
+              className="flex items-center gap-2 text-foreground text-sm font-[family-name:var(--font-montserrat)]"
             >
               <MapPin className="h-3.5 w-3.5" />
               Dirección
@@ -154,14 +154,14 @@ export function CompanyInfoForm({
               placeholder="Carrera 7 #45-23, Bogotá, Colombia"
               value={companyInfo.address}
               onChange={(e) => handleChange("address", e.target.value)}
-              className="bg-[#1A1A1A] border-[#2A2A2A] text-[#F5F5F0] placeholder:text-[#8B8B7A]/50 focus:border-[#D4AF37] focus:ring-[#D4AF37]/20"
+              className="bg-background border-input text-foreground placeholder:text-muted-foreground/50"
             />
           </div>
 
           <div className="space-y-2 sm:col-span-2">
             <Label
               htmlFor="logo"
-              className="flex items-center gap-2 text-[#D4AF37] text-xs tracking-wide uppercase"
+              className="flex items-center gap-2 text-foreground text-sm font-[family-name:var(--font-montserrat)]"
             >
               <ImageIcon className="h-3.5 w-3.5" />
               Logo de la Joyería
@@ -172,15 +172,15 @@ export function CompanyInfoForm({
                 type="file"
                 accept="image/*"
                 onChange={handleLogoChange}
-                className="flex-1 bg-[#1A1A1A] border-[#2A2A2A] text-[#F5F5F0] file:bg-[#D4AF37]/10 file:text-[#D4AF37] file:border-[#D4AF37]/30 file:border file:rounded-md file:px-3 file:mr-3 file:font-medium hover:file:bg-[#D4AF37]/20"
+                className="flex-1 bg-background border-input text-foreground file:bg-primary/10 file:text-primary file:border-primary/30 file:border file:rounded-md file:px-3 file:mr-3 file:font-medium hover:file:bg-primary/20"
               />
               {companyInfo.logo && (
                 <div className="relative">
-                  <div className="absolute inset-0 bg-[#047857] blur-md opacity-30" />
+                  <div className="absolute inset-0 bg-primary blur-md opacity-30" />
                   <img
                     src={companyInfo.logo || "/placeholder.svg"}
                     alt="Logo preview"
-                    className="relative h-16 w-16 rounded-lg border-2 border-[#D4AF37]/50 object-contain bg-[#0A0A0A] p-1"
+                    className="relative h-16 w-16 rounded-lg border-2 border-primary/50 object-contain bg-card p-1"
                   />
                 </div>
               )}
@@ -190,7 +190,7 @@ export function CompanyInfoForm({
       </CardContent>
       
       {/* Bottom gold accent */}
-      <div className="h-px bg-gradient-to-r from-transparent via-[#D4AF37]/30 to-transparent" />
+      <div className="h-px bg-border" />
     </Card>
   )
 }

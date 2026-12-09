@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -8,85 +9,98 @@ import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { DEFAULT_SETTINGS, type StoreSettings } from "@/lib/settings"
+
+const font = "font-[family-name:var(--font-montserrat)]"
 
 export default function AdminConfiguracionPage() {
+  const [s, setS] = useState<StoreSettings>(DEFAULT_SETTINGS)
+  const [loading, setLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
+  const [msg, setMsg] = useState<{ type: "ok" | "error"; text: string } | null>(null)
+
+  useEffect(() => {
+    fetch("/api/settings")
+      .then((r) => r.json())
+      .then((j) => {
+        setS(j.settings ?? DEFAULT_SETTINGS)
+        if (j.warning) setMsg({ type: "error", text: `No se pudo leer de Supabase: ${j.warning}` })
+      })
+      .finally(() => setLoading(false))
+  }, [])
+
+  const set = <K extends keyof StoreSettings>(k: K, v: StoreSettings[K]) => setS((p) => ({ ...p, [k]: v }))
+  const text = (k: keyof StoreSettings) => ({
+    value: String(s[k] ?? ""),
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(k, e.target.value as any),
+    className: font,
+  })
 
   const handleSave = async () => {
     setIsSaving(true)
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-    setIsSaving(false)
+    setMsg(null)
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(s),
+      })
+      const j = await res.json()
+      if (!res.ok) throw new Error(j.error)
+      setS(j.settings)
+      setMsg({ type: "ok", text: "Configuración guardada" })
+    } catch (err: any) {
+      setMsg({ type: "error", text: err.message || "Error al guardar" })
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  if (loading) {
+    return <div className="p-12 flex justify-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
   }
 
   return (
     <div className="p-6 lg:p-8">
       <div className="mb-8">
         <h1 className="text-2xl sm:text-3xl font-semibold text-foreground">Configuración</h1>
-        <p className="text-muted-foreground mt-1 font-[family-name:var(--font-montserrat)]">
-          Administra la configuración de tu tienda
-        </p>
+        <p className={`text-muted-foreground mt-1 ${font}`}>Administra la configuración de tu tienda</p>
       </div>
 
       <Tabs defaultValue="general" className="space-y-6">
         <TabsList>
-          <TabsTrigger value="general" className="font-[family-name:var(--font-montserrat)]">
-            General
-          </TabsTrigger>
-          <TabsTrigger value="contacto" className="font-[family-name:var(--font-montserrat)]">
-            Contacto
-          </TabsTrigger>
-          <TabsTrigger value="envios" className="font-[family-name:var(--font-montserrat)]">
-            Envíos
-          </TabsTrigger>
+          <TabsTrigger value="general" className={font}>General</TabsTrigger>
+          <TabsTrigger value="contacto" className={font}>Contacto</TabsTrigger>
+          <TabsTrigger value="envios" className={font}>Envíos</TabsTrigger>
         </TabsList>
 
         <TabsContent value="general">
           <Card>
             <CardHeader>
               <CardTitle>Información de la Tienda</CardTitle>
-              <CardDescription className="font-[family-name:var(--font-montserrat)]">
-                Datos básicos de tu negocio
-              </CardDescription>
+              <CardDescription className={font}>Datos básicos de tu negocio</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="storeName" className="font-[family-name:var(--font-montserrat)]">
-                    Nombre de la tienda
-                  </Label>
-                  <Input
-                    id="storeName"
-                    defaultValue="Esmeraldas Herencia San Martin"
-                    className="font-[family-name:var(--font-montserrat)]"
-                  />
+                  <Label htmlFor="storeName" className={font}>Nombre de la tienda</Label>
+                  <Input id="storeName" {...text("storeName")} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="currency" className="font-[family-name:var(--font-montserrat)]">
-                    Moneda
-                  </Label>
-                  <Input id="currency" defaultValue="COP" className="font-[family-name:var(--font-montserrat)]" />
+                  <Label htmlFor="currency" className={font}>Moneda</Label>
+                  <Input id="currency" {...text("currency")} />
                 </div>
               </div>
-
               <div className="space-y-2">
-                <Label htmlFor="storeDescription" className="font-[family-name:var(--font-montserrat)]">
-                  Descripción
-                </Label>
-                <Textarea
-                  id="storeDescription"
-                  defaultValue="Joyería de alta gama con esmeraldas colombianas"
-                  className="font-[family-name:var(--font-montserrat)]"
-                />
+                <Label htmlFor="storeDescription" className={font}>Descripción</Label>
+                <Textarea id="storeDescription" {...text("storeDescription")} />
               </div>
-
               <div className="flex items-center justify-between pt-4">
                 <div>
-                  <Label className="font-[family-name:var(--font-montserrat)]">Modo mantenimiento</Label>
-                  <p className="text-xs text-muted-foreground font-[family-name:var(--font-montserrat)]">
-                    Desactiva temporalmente la tienda
-                  </p>
+                  <Label className={font}>Modo mantenimiento</Label>
+                  <p className={`text-xs text-muted-foreground ${font}`}>Desactiva temporalmente la tienda</p>
                 </div>
-                <Switch />
+                <Switch checked={s.maintenanceMode} onCheckedChange={(v) => set("maintenanceMode", v)} />
               </div>
             </CardContent>
           </Card>
@@ -96,55 +110,26 @@ export default function AdminConfiguracionPage() {
           <Card>
             <CardHeader>
               <CardTitle>Información de Contacto</CardTitle>
-              <CardDescription className="font-[family-name:var(--font-montserrat)]">
-                Datos de contacto visibles para clientes
-              </CardDescription>
+              <CardDescription className={font}>Datos de contacto visibles para clientes</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="email" className="font-[family-name:var(--font-montserrat)]">
-                    Correo electrónico
-                  </Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    defaultValue="contacto@esmeraldaluxe.com"
-                    className="font-[family-name:var(--font-montserrat)]"
-                  />
+                  <Label htmlFor="email" className={font}>Correo electrónico</Label>
+                  <Input id="email" type="email" {...text("email")} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="phone" className="font-[family-name:var(--font-montserrat)]">
-                    Teléfono
-                  </Label>
-                  <Input
-                    id="phone"
-                    defaultValue="+57 (1) 234-5678"
-                    className="font-[family-name:var(--font-montserrat)]"
-                  />
+                  <Label htmlFor="phone" className={font}>Teléfono</Label>
+                  <Input id="phone" {...text("phone")} />
                 </div>
               </div>
-
               <div className="space-y-2">
-                <Label htmlFor="whatsapp" className="font-[family-name:var(--font-montserrat)]">
-                  WhatsApp (sin espacios ni símbolos)
-                </Label>
-                <Input
-                  id="whatsapp"
-                  defaultValue="573001234567"
-                  className="font-[family-name:var(--font-montserrat)]"
-                />
+                <Label htmlFor="whatsapp" className={font}>WhatsApp (con indicativo, sin espacios ni símbolos)</Label>
+                <Input id="whatsapp" {...text("whatsapp")} />
               </div>
-
               <div className="space-y-2">
-                <Label htmlFor="address" className="font-[family-name:var(--font-montserrat)]">
-                  Dirección
-                </Label>
-                <Textarea
-                  id="address"
-                  defaultValue="Calle 82 #11-75, Bogotá, Colombia"
-                  className="font-[family-name:var(--font-montserrat)]"
-                />
+                <Label htmlFor="address" className={font}>Dirección</Label>
+                <Textarea id="address" {...text("address")} />
               </div>
             </CardContent>
           </Card>
@@ -154,54 +139,38 @@ export default function AdminConfiguracionPage() {
           <Card>
             <CardHeader>
               <CardTitle>Configuración de Envíos</CardTitle>
-              <CardDescription className="font-[family-name:var(--font-montserrat)]">
-                Políticas de envío y tarifas
-              </CardDescription>
+              <CardDescription className={font}>Políticas de envío y tarifas</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="shippingCost" className="font-[family-name:var(--font-montserrat)]">
-                    Costo de envío (COP)
-                  </Label>
-                  <Input
-                    id="shippingCost"
-                    type="number"
-                    defaultValue="150000"
-                    className="font-[family-name:var(--font-montserrat)]"
-                  />
+                  <Label htmlFor="shippingCost" className={font}>Costo de envío (COP)</Label>
+                  <Input id="shippingCost" type="number" min="0" {...text("shippingCost")} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="freeShippingMin" className="font-[family-name:var(--font-montserrat)]">
-                    Envío gratis desde (COP)
-                  </Label>
-                  <Input
-                    id="freeShippingMin"
-                    type="number"
-                    defaultValue="5000000"
-                    className="font-[family-name:var(--font-montserrat)]"
-                  />
+                  <Label htmlFor="freeShippingMin" className={font}>Envío gratis desde (COP)</Label>
+                  <Input id="freeShippingMin" type="number" min="0" {...text("freeShippingMin")} />
                 </div>
               </div>
-
               <div className="flex items-center justify-between pt-4">
                 <div>
-                  <Label className="font-[family-name:var(--font-montserrat)]">Envío internacional</Label>
-                  <p className="text-xs text-muted-foreground font-[family-name:var(--font-montserrat)]">
-                    Permitir envíos fuera de Colombia
-                  </p>
+                  <Label className={font}>Envío internacional</Label>
+                  <p className={`text-xs text-muted-foreground ${font}`}>Permitir envíos fuera de Colombia</p>
                 </div>
-                <Switch defaultChecked />
+                <Switch checked={s.internationalShipping} onCheckedChange={(v) => set("internationalShipping", v)} />
               </div>
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
 
-      <div className="mt-8">
-        <Button onClick={handleSave} disabled={isSaving} className="font-[family-name:var(--font-montserrat)]">
+      <div className="mt-8 flex items-center gap-4">
+        <Button onClick={handleSave} disabled={isSaving} className={font}>
           {isSaving ? "Guardando..." : "Guardar Configuración"}
         </Button>
+        {msg && (
+          <span className={`text-sm ${font} ${msg.type === "ok" ? "text-green-600" : "text-destructive"}`}>{msg.text}</span>
+        )}
       </div>
     </div>
   )

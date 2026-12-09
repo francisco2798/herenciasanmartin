@@ -1,0 +1,38 @@
+import { NextResponse } from "next/server"
+import { getSupabaseAdmin } from "@/lib/supabase-admin"
+import { DEFAULT_SETTINGS, type StoreSettings } from "@/lib/settings"
+
+export const runtime = "nodejs"
+export const dynamic = "force-dynamic"
+
+// La configuración vive en una sola fila (id = 1) de la tabla "settings", columna jsonb "data".
+export async function GET() {
+  try {
+    const { data, error } = await getSupabaseAdmin().from("settings").select("data").eq("id", 1).maybeSingle()
+    if (error) throw error
+    return NextResponse.json({ settings: { ...DEFAULT_SETTINGS, ...((data?.data as object) ?? {}) } })
+  } catch (err: any) {
+    console.error("GET settings:", err)
+    return NextResponse.json({ settings: DEFAULT_SETTINGS, warning: err.message })
+  }
+}
+
+export async function PUT(req: Request) {
+  try {
+    const body = (await req.json()) as Partial<StoreSettings>
+    const settings: StoreSettings = {
+      ...DEFAULT_SETTINGS,
+      ...body,
+      shippingCost: Number(body.shippingCost ?? DEFAULT_SETTINGS.shippingCost),
+      freeShippingMin: Number(body.freeShippingMin ?? DEFAULT_SETTINGS.freeShippingMin),
+      whatsapp: String(body.whatsapp ?? "").replace(/\D/g, ""),
+    }
+    const { error } = await getSupabaseAdmin()
+      .from("settings")
+      .upsert({ id: 1, data: settings, updated_at: new Date().toISOString() })
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json({ settings })
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message ?? String(err) }, { status: 500 })
+  }
+}

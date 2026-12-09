@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { Plus, Search, Edit, Trash2, Eye } from "lucide-react"
@@ -19,23 +19,52 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import { products as initialProducts, categoryLabels, materialLabels } from "@/lib/data"
+import { categoryLabels, materialLabels } from "@/lib/data"
 import { formatPrice } from "@/lib/format"
 import type { Product } from "@/lib/types"
 
 export default function AdminProductosPage() {
-  const [products, setProducts] = useState<Product[]>(initialProducts)
+  const [products, setProducts] = useState<Product[]>([])
   const [searchQuery, setSearchQuery] = useState("")
+
+  // Cargar productos desde Supabase vía API
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const res = await fetch("/api/products")
+        const json = await res.json()
+        if (json.products) setProducts(json.products)
+      } catch (err) {
+        console.error("Error fetching products:", err)
+      }
+    }
+    fetchProducts()
+  }, [])
+
+  // Eliminar producto en Supabase y actualizar estado
+  const handleDelete = async (id: string) => {
+    try {
+      const res = await fetch("/api/products", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      })
+      const json = await res.json()
+      if (json.success) {
+        setProducts((prev) => prev.filter((p) => p.id !== id))
+      } else {
+        console.error("Error deleting:", json.error)
+      }
+    } catch (err) {
+      console.error("Delete failed:", err)
+    }
+  }
 
   const filteredProducts = products.filter(
     (p) =>
       p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.sku.toLowerCase().includes(searchQuery.toLowerCase()),
   )
-
-  const handleDelete = (id: string) => {
-    setProducts((prev) => prev.filter((p) => p.id !== id))
-  }
 
   return (
     <div className="p-6 lg:p-8">
@@ -86,7 +115,7 @@ export default function AdminProductosPage() {
                   <TableCell>
                     <div className="relative w-12 h-12 bg-secondary/30 overflow-hidden rounded">
                       <Image
-                        src={product.images[0] || "/placeholder.svg"}
+                        src={product.images?.[0] || "/placeholder.svg"}
                         alt={product.name}
                         fill
                         className="object-cover"

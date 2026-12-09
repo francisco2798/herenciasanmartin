@@ -6,7 +6,9 @@ import { WhatsAppButton } from "@/components/whatsapp-button"
 import { ImageGallery } from "@/components/product/image-gallery"
 import { ProductInfo } from "@/components/product/product-info"
 import { RelatedProducts } from "@/components/product/related-products"
-import { products } from "@/lib/data"
+import { getProductById } from "@/lib/products-server"
+
+export const dynamic = "force-dynamic"
 
 interface ProductPageProps {
   params: Promise<{ id: string }>
@@ -14,7 +16,7 @@ interface ProductPageProps {
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { id } = await params
-  const product = products.find((p) => p.id === id)
+  const product = await getProductById(id)
 
   if (!product) {
     return {
@@ -33,15 +35,9 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   }
 }
 
-export async function generateStaticParams() {
-  return products.map((product) => ({
-    id: product.id,
-  }))
-}
-
 export default async function ProductPage({ params }: ProductPageProps) {
   const { id } = await params
-  const product = products.find((p) => p.id === id)
+  const product = await getProductById(id)
 
   if (!product) {
     notFound()

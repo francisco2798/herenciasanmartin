@@ -1,103 +1,125 @@
-import { Package, DollarSign, ShoppingCart, TrendingUp } from "lucide-react"
+"use client"
+
+import { useEffect, useState } from "react"
+import Link from "next/link"
+import { Package, DollarSign, AlertTriangle, TrendingUp, FolderOpen, Loader2 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { products } from "@/lib/data"
 import { formatPrice } from "@/lib/format"
+import type { Product } from "@/lib/types"
+
+const font = "font-[family-name:var(--font-montserrat)]"
 
 export default function AdminDashboardPage() {
-  const totalProducts = products.length
-  const inStockProducts = products.filter((p) => p.inStock).length
-  const totalValue = products.reduce((sum, p) => sum + p.price * p.stockQuantity, 0)
-  const featuredProducts = products.filter((p) => p.featured).length
+  const [products, setProducts] = useState<Product[]>([])
+  const [collectionsCount, setCollectionsCount] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
+
+  useEffect(() => {
+    Promise.all([
+      fetch("/api/products").then((r) => r.json()),
+      fetch("/api/collections").then((r) => r.json()),
+    ])
+      .then(([p, c]) => {
+        if (p.error) setError(p.error)
+        setProducts(p.products ?? [])
+        setCollectionsCount(c.collections?.length ?? 0)
+      })
+      .catch((e) => setError(String(e)))
+      .finally(() => setLoading(false))
+  }, [])
+
+  const inStock = products.filter((p) => p.inStock && p.stockQuantity > 0)
+  const lowStock = products.filter((p) => p.inStock && p.stockQuantity > 0 && p.stockQuantity <= 2)
+  const soldOut = products.length - inStock.length
+  const totalValue = products.reduce((sum, p) => sum + p.price * (p.stockQuantity || 0), 0)
 
   const stats = [
-    {
-      title: "Total Productos",
-      value: totalProducts.toString(),
-      description: `${inStockProducts} disponibles`,
-      icon: Package,
-    },
-    {
-      title: "Valor de Inventario",
-      value: formatPrice(totalValue),
-      description: "Stock actual",
-      icon: DollarSign,
-    },
-    {
-      title: "Productos Destacados",
-      value: featuredProducts.toString(),
-      description: "En homepage",
-      icon: TrendingUp,
-    },
-    {
-      title: "Agotados",
-      value: (totalProducts - inStockProducts).toString(),
-      description: "Requieren restock",
-      icon: ShoppingCart,
-    },
+    { title: "Total Productos", value: products.length, description: `${inStock.length} disponibles`, icon: Package },
+    { title: "Valor de Inventario", value: formatPrice(totalValue), description: "Precio × stock", icon: DollarSign },
+    { title: "Destacados", value: products.filter((p) => p.featured).length, description: "En la página de inicio", icon: TrendingUp },
+    { title: "Colecciones", value: collectionsCount, description: "Activas", icon: FolderOpen },
+    { title: "Agotados", value: soldOut, description: "Requieren restock", icon: AlertTriangle },
   ]
-
-  const recentProducts = products.slice(0, 5)
 
   return (
     <div className="p-6 lg:p-8">
       <div className="mb-8">
         <h1 className="text-2xl sm:text-3xl font-semibold text-foreground">Dashboard</h1>
-        <p className="text-muted-foreground mt-1 font-[family-name:var(--font-montserrat)]">
-          Bienvenido al panel de administración de Esmeralda Luxe
-        </p>
+        <p className={`text-muted-foreground mt-1 ${font}`}>Resumen de la tienda en tiempo real</p>
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        {stats.map((stat) => (
-          <Card key={stat.title}>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground font-[family-name:var(--font-montserrat)]">
-                {stat.title}
-              </CardTitle>
-              <stat.icon className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold font-[family-name:var(--font-montserrat)]">{stat.value}</div>
-              <p className="text-xs text-muted-foreground font-[family-name:var(--font-montserrat)]">
-                {stat.description}
-              </p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      {error && <p className={`mb-6 text-sm text-destructive ${font}`}>Error cargando datos: {error}</p>}
 
-      {/* Recent Products */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Productos Recientes</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {recentProducts.map((product) => (
-              <div
-                key={product.id}
-                className="flex items-center justify-between py-2 border-b border-border last:border-0"
-              >
-                <div>
-                  <p className="font-medium">{product.name}</p>
-                  <p className="text-sm text-muted-foreground font-[family-name:var(--font-montserrat)]">
-                    {product.sku} · {product.collection}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="font-medium font-[family-name:var(--font-montserrat)]">{formatPrice(product.price)}</p>
-                  <p
-                    className={`text-sm font-[family-name:var(--font-montserrat)] ${product.inStock ? "text-green-600" : "text-red-500"}`}
-                  >
-                    {product.inStock ? `${product.stockQuantity} en stock` : "Agotado"}
-                  </p>
-                </div>
-              </div>
+      {loading ? (
+        <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+            {stats.map((stat) => (
+              <Card key={stat.title}>
+                <CardHeader className="flex flex-row items-center justify-between pb-2">
+                  <CardTitle className={`text-sm font-medium text-muted-foreground ${font}`}>{stat.title}</CardTitle>
+                  <stat.icon className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className={`text-2xl font-bold ${font}`}>{stat.value}</div>
+                  <p className={`text-xs text-muted-foreground ${font}`}>{stat.description}</p>
+                </CardContent>
+              </Card>
             ))}
           </div>
-        </CardContent>
-      </Card>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader><CardTitle>Productos Recientes</CardTitle></CardHeader>
+              <CardContent>
+                {products.length === 0 && <p className={`text-sm text-muted-foreground ${font}`}>Aún no hay productos.</p>}
+                <div className="space-y-4">
+                  {products.slice(0, 5).map((product) => (
+                    <Link
+                      key={product.id}
+                      href={`/admin/productos/${product.id}`}
+                      className="flex items-center justify-between py-2 border-b border-border last:border-0 hover:opacity-80"
+                    >
+                      <div>
+                        <p className="font-medium">{product.name}</p>
+                        <p className={`text-sm text-muted-foreground ${font}`}>
+                          {product.sku}{product.collection ? ` · ${product.collection}` : ""}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className={`font-medium ${font}`}>{formatPrice(product.price)}</p>
+                        <p className={`text-sm ${font} ${product.inStock ? "text-green-600" : "text-red-500"}`}>
+                          {product.inStock ? `${product.stockQuantity} en stock` : "Agotado"}
+                        </p>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader><CardTitle>Stock bajo (≤ 2 unidades)</CardTitle></CardHeader>
+              <CardContent>
+                {lowStock.length === 0 ? (
+                  <p className={`text-sm text-muted-foreground ${font}`}>Todo en orden.</p>
+                ) : (
+                  <div className="space-y-3">
+                    {lowStock.map((p) => (
+                      <Link key={p.id} href={`/admin/productos/${p.id}`} className="flex justify-between text-sm hover:opacity-80">
+                        <span>{p.name}</span>
+                        <span className={`text-amber-600 ${font}`}>{p.stockQuantity} uds</span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </>
+      )}
     </div>
   )
 }

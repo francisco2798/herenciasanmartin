@@ -4,9 +4,12 @@ import { ArrowRight } from "lucide-react"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { WhatsAppButton } from "@/components/whatsapp-button"
-import { collections } from "@/lib/data"
+import { getCollections } from "@/lib/products-server"
 
-export default function ColeccionesPage() {
+export const dynamic = "force-dynamic"
+
+export default async function ColeccionesPage() {
+  const collections = await getCollections()
   return (
     <main className="min-h-screen">
       <Header />

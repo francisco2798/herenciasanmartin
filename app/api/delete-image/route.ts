@@ -5,7 +5,7 @@ export const runtime = "nodejs";
 
 export async function DELETE(req: Request) {
   try {
-    const SUPABASE_URL = process.env.SUPABASE_URL;
+    const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
     const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
     if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
       console.error("Missing SUPABASE env vars");
@@ -13,7 +13,9 @@ export async function DELETE(req: Request) {
     }
 
     const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-    const { id, filePath } = (await req.json()) as { id?: string; filePath?: string };
+    const { id, filePath, table: tableRaw } = (await req.json()) as { id?: string; filePath?: string; table?: string };
+    // Por defecto borra de "collections"; también acepta "products"
+    const table = tableRaw === "products" ? "products" : "collections";
 
     if (!id && !filePath) {
       return NextResponse.json({ error: "Missing id or filePath" }, { status: 400 });
@@ -47,7 +49,7 @@ export async function DELETE(req: Request) {
     if (id) {
       const parsedId = /^\d+$/.test(id) ? Number(id) : id;
       const { data, error: dbError } = await supabaseAdmin
-        .from("collections")
+        .from(table)
         .delete()
         .eq("id", parsedId)
         .select();

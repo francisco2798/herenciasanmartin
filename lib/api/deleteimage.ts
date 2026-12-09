@@ -1,7 +1,8 @@
-export const deleteImageAndRow = async ({ id, filePath }: { id?: string; filePath?: string | null }) => {
+export const deleteImageAndRow = async ({ id, filePath, table }: { id?: string; filePath?: string | null; table?: "collections" | "products" }) => {
   const payload: any = {};
   if (id) payload.id = id;
   if (filePath) payload.filePath = filePath;
+  if (table) payload.table = table;
 
   const res = await fetch("/api/delete-image", {
     method: "DELETE",

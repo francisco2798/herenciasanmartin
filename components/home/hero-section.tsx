@@ -7,34 +7,19 @@ import { Button } from "@/components/ui/button";
 import useEmblaCarousel from "embla-carousel-react";
 import { useEffect, useState } from "react";
 
-export function HeroSection() {
+export type HeroSlide = { src?: string; title: string; description: string; href?: string }
+
+const DEFAULT_SLIDE: HeroSlide = {
+  title: "Joyería con esmeraldas colombianas",
+  description: "Piezas únicas elaboradas a mano con esmeraldas de la más alta calidad.",
+}
+
+export function HeroSection({ slides: input = [] }: { slides?: HeroSlide[] }) {
+  const slides = input.length ? input : [DEFAULT_SLIDE]
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true });
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
 
-  const slides = [
-    {
-      src: "/emerald-bracelet-detail-platinum.jpg",
-      title: "Elegancia en cada detalle",
-      description: "Brazaletes de platino con esmeraldas únicas, símbolo de lujo y tradición."
-    },
-    {
-      src: "/emerald-earrings-close-up-detail.jpg",
-      title: "Brillo que enamora",
-      description: "Aretes con esmeraldas colombianas, diseñados para resaltar tu estilo."
-    },
-    {
-      src: "/emerald-necklace-worn-model-elegant.jpg",
-      title: "La naturaleza hecha arte",
-      description: "Collares exclusivos que combinan esmeraldas con metales preciosos."
-    },
-    {
-      src: "/luxury-emerald-diamond-drop-earrings-elegant.jpg",
-      title: "Lujo y sofisticación",
-      description: "Joyas con esmeraldas y diamantes, creadas para momentos inolvidables."
-    }
-    // 👉 Puedes añadir más objetos con {src, title, description}
-  ];
 
   // Autoplay cada 10 segundos, con pause on hover
   useEffect(() => {
@@ -69,13 +54,11 @@ export function HeroSection() {
               className="embla__slide relative h-screen w-full flex-[0_0_100%] transition-opacity duration-700 ease-in-out"
               key={index}
             >
-              <Image
-                src={slide.src}
-                alt={slide.title}
-                fill
-                className="object-cover"
-                priority={index === 0}
-              />
+              {slide.src ? (
+                <Image src={slide.src} alt={slide.title} fill className="object-cover" priority={index === 0} />
+              ) : (
+                <div className="absolute inset-0 bg-primary" />
+              )}
               <div className="absolute inset-0 bg-gradient-to-r from-foreground/90 via-foreground/70 to-foreground/40" />
             </div>
           ))}
@@ -85,10 +68,10 @@ export function HeroSection() {
       {/* Texto dinámico */}
       <div className="relative z-10 mx-auto max-w-3xl px-6 text-center">
         <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold text-background leading-tight mb-4">
-          {slides[selectedIndex].title}
+          {slides[selectedIndex]?.title}
         </h1>
         <p className="text-lg text-background/80 mb-6 font-light">
-          {slides[selectedIndex].description}
+          {slides[selectedIndex]?.description}
         </p>
         <div className="flex justify-center gap-4">
           <Button
@@ -96,8 +79,8 @@ export function HeroSection() {
             size="lg"
             className="bg-primary hover:bg-primary/90 text-primary-foreground px-8"
           >
-            <Link href="/catalogo">
-              Explorar Colección
+            <Link href={slides[selectedIndex]?.href || "/catalogo"}>
+              {slides[selectedIndex]?.href ? "Ver pieza" : "Explorar Colección"}
               <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
           </Button>
@@ -112,6 +95,8 @@ export function HeroSection() {
         </div>
       </div>
 
+      {slides.length > 1 && (
+        <>
       {/* Botones de navegación */}
       <div className="absolute z-10 left-4 top-1/2 -translate-y-1/2">
         <button
@@ -142,6 +127,8 @@ export function HeroSection() {
           />
         ))}
       </div>
+        </>
+      )}
     </section>
   );
 }

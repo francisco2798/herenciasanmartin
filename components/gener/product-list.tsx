@@ -24,19 +24,19 @@ const CATEGORY_ORDER: JewelryCategory[] = [
 export function ProductList({ products, onRemoveProduct }: ProductListProps) {
   if (products.length === 0) {
     return (
-      <Card className="border-[#2A2A2A] bg-[#111111]/90 backdrop-blur-sm overflow-hidden">
-        <div className="h-px bg-gradient-to-r from-transparent via-[#D4AF37]/30 to-transparent" />
+      <Card className="border-border bg-card overflow-hidden">
+        <div className="h-px bg-border" />
         <CardContent className="flex flex-col items-center justify-center py-20 text-center">
           <div className="relative mb-6">
-            <div className="absolute inset-0 bg-[#047857] blur-xl opacity-30" />
-            <div className="relative rounded-full border border-[#D4AF37]/30 bg-[#1A1A1A] p-5">
-              <Diamond className="h-12 w-12 text-[#D4AF37]" />
+            <div className="absolute inset-0 bg-primary blur-xl opacity-30" />
+            <div className="relative rounded-full border border-primary/30 bg-card p-5">
+              <Diamond className="h-12 w-12 text-primary" />
             </div>
           </div>
-          <h3 className="text-xl font-serif tracking-wide text-[#F5F5F0]">
+          <h3 className="text-xl font-semibold tracking-wide text-foreground">
             No hay piezas en el catálogo
           </h3>
-          <p className="mt-2 text-sm text-[#8B8B7A] tracking-wide">
+          <p className="mt-2 text-sm text-muted-foreground tracking-wide">
             Agrega piezas de joyería usando el formulario de arriba
           </p>
         </CardContent>
@@ -63,19 +63,19 @@ export function ProductList({ products, onRemoveProduct }: ProductListProps) {
   )
 
   return (
-    <Card className="border-[#2A2A2A] bg-[#111111]/90 backdrop-blur-sm overflow-hidden">
+    <Card className="border-border bg-card overflow-hidden">
       {/* Gold accent line */}
-      <div className="h-px bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent" />
+      <div className="h-px bg-border" />
       
-      <CardHeader className="border-b border-[#2A2A2A] bg-[#0A0A0A]/50">
+      <CardHeader className="border-b border-border bg-secondary/40">
         <CardTitle className="flex items-center justify-between">
-          <span className="flex items-center gap-3 text-[#F5F5F0] font-serif tracking-wide">
-            <div className="p-2 rounded-lg bg-[#1A1A1A] border border-[#D4AF37]/20">
-              <Diamond className="h-5 w-5 text-[#D4AF37]" />
+          <span className="flex items-center gap-3 text-foreground font-semibold tracking-wide">
+            <div className="p-2 rounded-lg bg-card border border-primary/20">
+              <Diamond className="h-5 w-5 text-primary" />
             </div>
             Catálogo de Joyería
           </span>
-          <Badge className="bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/30 px-3 py-1 text-sm font-medium">
+          <Badge className="bg-primary/10 text-primary border border-primary/30 px-3 py-1 text-sm font-medium">
             {products.length} pieza{products.length !== 1 ? "s" : ""}
           </Badge>
         </CardTitle>
@@ -86,36 +86,36 @@ export function ProductList({ products, onRemoveProduct }: ProductListProps) {
           if (!categoryProducts) return null
 
           return (
-            <div key={category} className="border-b border-[#2A2A2A] last:border-b-0">
+            <div key={category} className="border-b border-border last:border-b-0">
               {/* Category Header */}
-              <div className="flex items-center gap-3 bg-gradient-to-r from-[#047857] via-[#047857] to-[#065F46] px-5 py-3">
-                <Diamond className="h-4 w-4 text-[#D4AF37]" />
-                <h4 className="font-serif font-semibold text-[#F5F5F0] tracking-wide">{category}</h4>
-                <span className="text-xs text-[#F5F5F0]/60 tracking-wide">
+              <div className="flex items-center gap-3 bg-secondary px-5 py-3">
+                <Diamond className="h-4 w-4 text-primary" />
+                <h4 className="font-semibold text-foreground tracking-wide">{category}</h4>
+                <span className="text-xs text-foreground/60 tracking-wide">
                   ({categoryProducts.length})
                 </span>
               </div>
 
               {/* Products */}
-              <div className="divide-y divide-[#2A2A2A]">
+              <div className="divide-y divide-border">
                 {categoryProducts.map((product) => (
                   <div
                     key={product.id}
-                    className="flex items-start gap-5 p-5 transition-all duration-300 hover:bg-[#1A1A1A]/50 group"
+                    className="flex items-start gap-5 p-5 transition-all duration-300 hover:bg-card/50 group"
                   >
                     {/* Image */}
                     {product.image ? (
                       <div className="relative flex-shrink-0">
-                        <div className="absolute inset-0 bg-[#047857] blur-lg opacity-0 group-hover:opacity-20 transition-opacity" />
+                        <div className="absolute inset-0 bg-primary blur-lg opacity-0 group-hover:opacity-20 transition-opacity" />
                         <img
                           src={product.image || "/placeholder.svg"}
                           alt={product.name}
-                          className="relative h-24 w-24 rounded-lg border-2 border-[#D4AF37]/30 object-cover shadow-lg group-hover:border-[#D4AF37]/60 transition-colors"
+                          className="relative h-24 w-24 rounded-lg border-2 border-primary/30 object-cover shadow-lg group-hover:border-primary/60 transition-colors"
                         />
                       </div>
                     ) : (
-                      <div className="flex h-24 w-24 flex-shrink-0 items-center justify-center rounded-lg border-2 border-dashed border-[#2A2A2A] bg-[#0A0A0A]">
-                        <ImageIcon className="h-10 w-10 text-[#8B8B7A]/30" />
+                      <div className="flex h-24 w-24 flex-shrink-0 items-center justify-center rounded-lg border-2 border-dashed border-border bg-card">
+                        <ImageIcon className="h-10 w-10 text-muted-foreground/30" />
                       </div>
                     )}
 
@@ -125,34 +125,34 @@ export function ProductList({ products, onRemoveProduct }: ProductListProps) {
                       <div className="flex items-center gap-3 flex-wrap">
                         <Badge
                           variant="outline"
-                          className="border-[#D4AF37]/40 text-[#D4AF37] bg-[#D4AF37]/5 text-xs tracking-wide"
+                          className="border-primary/40 text-primary bg-primary/5 text-xs tracking-wide"
                         >
                           {product.code}
                         </Badge>
-                        <h5 className="font-serif font-semibold text-[#F5F5F0] text-lg truncate">
+                        <h5 className="font-semibold text-foreground text-lg truncate">
                           {product.name}
                         </h5>
                       </div>
 
                       {/* Collection */}
                       {product.collection && (
-                        <p className="flex items-center gap-2 text-xs text-[#D4AF37]/80 tracking-wide">
+                        <p className="flex items-center gap-2 text-xs text-primary/80 tracking-wide">
                           <Layers className="h-3.5 w-3.5" />
                           Colección: {product.collection}
                         </p>
                       )}
 
                       {/* Material and Weight */}
-                      <div className="flex items-center gap-4 text-xs text-[#8B8B7A]">
+                      <div className="flex items-center gap-4 text-xs text-muted-foreground">
                         {product.material && (
                           <span className="flex items-center gap-1.5">
-                            <Sparkles className="h-3.5 w-3.5 text-[#D4AF37]" />
+                            <Sparkles className="h-3.5 w-3.5 text-primary" />
                             {product.material}
                           </span>
                         )}
                         {product.weight && (
                           <span className="flex items-center gap-1.5">
-                            <Scale className="h-3.5 w-3.5 text-[#D4AF37]" />
+                            <Scale className="h-3.5 w-3.5 text-primary" />
                             {product.weight}
                           </span>
                         )}
@@ -161,14 +161,14 @@ export function ProductList({ products, onRemoveProduct }: ProductListProps) {
                       {/* Available Materials */}
                       {product.availableMaterials &&
                         product.availableMaterials.length > 0 && (
-                          <p className="text-xs text-[#8B8B7A]/70 tracking-wide">
+                          <p className="text-xs text-muted-foreground/70 tracking-wide">
                             También disponible en: {product.availableMaterials.join(", ")}
                           </p>
                         )}
 
                       {/* Description */}
                       {product.description && (
-                        <p className="text-xs text-[#8B8B7A]/60 line-clamp-2">
+                        <p className="text-xs text-muted-foreground/60 line-clamp-2">
                           {product.description}
                         </p>
                       )}
@@ -176,14 +176,14 @@ export function ProductList({ products, onRemoveProduct }: ProductListProps) {
 
                     {/* Price and Delete */}
                     <div className="flex flex-col items-end gap-3 flex-shrink-0">
-                      <p className="font-serif font-bold text-[#D4AF37] text-xl">
+                      <p className="font-semibold font-bold text-primary text-xl">
                         ${product.price.toLocaleString("es-CO")}
                       </p>
                       <Button
                         variant="ghost"
                         size="icon"
                         onClick={() => onRemoveProduct(product.id)}
-                        className="text-[#8B8B7A]/50 hover:bg-red-950/50 hover:text-red-400 transition-all"
+                        className="text-muted-foreground/50 hover:bg-red-950/50 hover:text-red-400 transition-all"
                       >
                         <Trash2 className="h-4 w-4" />
                         <span className="sr-only">Eliminar pieza</span>

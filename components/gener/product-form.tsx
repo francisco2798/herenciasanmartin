@@ -109,14 +109,14 @@ export function ProductForm({ onAddProduct, collections }: ProductFormProps) {
   }
 
   return (
-    <Card className="border-[#2A2A2A] bg-[#111111]/90 backdrop-blur-sm overflow-hidden">
+    <Card className="border-border bg-card overflow-hidden">
       {/* Emerald accent line */}
-      <div className="h-px bg-gradient-to-r from-transparent via-[#047857] to-transparent" />
+      <div className="h-px bg-border" />
       
-      <CardHeader className="border-b border-[#2A2A2A] bg-[#0A0A0A]/50">
-        <CardTitle className="flex items-center gap-3 text-[#F5F5F0] font-serif tracking-wide">
-          <div className="p-2 rounded-lg bg-[#1A1A1A] border border-[#047857]/30">
-            <Plus className="h-5 w-5 text-[#047857]" />
+      <CardHeader className="border-b border-border bg-secondary/40">
+        <CardTitle className="flex items-center gap-3 text-foreground font-semibold tracking-wide">
+          <div className="p-2 rounded-lg bg-card border border-primary/30">
+            <Plus className="h-5 w-5 text-primary" />
           </div>
           Agregar Nueva Pieza
         </CardTitle>
@@ -126,7 +126,7 @@ export function ProductForm({ onAddProduct, collections }: ProductFormProps) {
           {/* Primera fila: Código, Nombre, Precio */}
           <div className="grid gap-5 sm:grid-cols-3">
             <div className="space-y-2">
-              <Label htmlFor="code" className="flex items-center gap-2 text-[#D4AF37] text-xs tracking-wide uppercase">
+              <Label htmlFor="code" className="flex items-center gap-2 text-foreground text-sm font-[family-name:var(--font-montserrat)]">
                 <Hash className="h-3.5 w-3.5" />
                 Código de Referencia
               </Label>
@@ -135,12 +135,12 @@ export function ProductForm({ onAddProduct, collections }: ProductFormProps) {
                 placeholder="HSM-001"
                 value={formData.code}
                 onChange={(e) => handleChange("code", e.target.value)}
-                className="bg-[#1A1A1A] border-[#2A2A2A] text-[#F5F5F0] placeholder:text-[#8B8B7A]/50 focus:border-[#D4AF37] focus:ring-[#D4AF37]/20"
+                className="bg-background border-input text-foreground placeholder:text-muted-foreground/50"
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="productName" className="flex items-center gap-2 text-[#D4AF37] text-xs tracking-wide uppercase">
+              <Label htmlFor="productName" className="flex items-center gap-2 text-foreground text-sm font-[family-name:var(--font-montserrat)]">
                 <Diamond className="h-3.5 w-3.5" />
                 Nombre de la Pieza *
               </Label>
@@ -150,12 +150,12 @@ export function ProductForm({ onAddProduct, collections }: ProductFormProps) {
                 value={formData.name}
                 onChange={(e) => handleChange("name", e.target.value)}
                 required
-                className="bg-[#1A1A1A] border-[#2A2A2A] text-[#F5F5F0] placeholder:text-[#8B8B7A]/50 focus:border-[#D4AF37] focus:ring-[#D4AF37]/20"
+                className="bg-background border-input text-foreground placeholder:text-muted-foreground/50"
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="price" className="flex items-center gap-2 text-[#D4AF37] text-xs tracking-wide uppercase">
+              <Label htmlFor="price" className="flex items-center gap-2 text-foreground text-sm font-[family-name:var(--font-montserrat)]">
                 <DollarSign className="h-3.5 w-3.5" />
                 Precio (COP) *
               </Label>
@@ -168,7 +168,7 @@ export function ProductForm({ onAddProduct, collections }: ProductFormProps) {
                 value={formData.price}
                 onChange={(e) => handleChange("price", e.target.value)}
                 required
-                className="bg-[#1A1A1A] border-[#2A2A2A] text-[#F5F5F0] placeholder:text-[#8B8B7A]/50 focus:border-[#D4AF37] focus:ring-[#D4AF37]/20"
+                className="bg-background border-input text-foreground placeholder:text-muted-foreground/50"
               />
             </div>
           </div>
@@ -176,7 +176,7 @@ export function ProductForm({ onAddProduct, collections }: ProductFormProps) {
           {/* Segunda fila: Categoría, Material, Peso */}
           <div className="grid gap-5 sm:grid-cols-3">
             <div className="space-y-2">
-              <Label htmlFor="category" className="flex items-center gap-2 text-[#D4AF37] text-xs tracking-wide uppercase">
+              <Label htmlFor="category" className="flex items-center gap-2 text-foreground text-sm font-[family-name:var(--font-montserrat)]">
                 <Tag className="h-3.5 w-3.5" />
                 Categoría *
               </Label>
@@ -184,12 +184,12 @@ export function ProductForm({ onAddProduct, collections }: ProductFormProps) {
                 value={formData.category}
                 onValueChange={(value) => handleChange("category", value)}
               >
-                <SelectTrigger className="bg-[#1A1A1A] border-[#2A2A2A] text-[#F5F5F0] focus:ring-[#D4AF37]/20">
+                <SelectTrigger className="bg-background border-input text-foreground">
                   <SelectValue placeholder="Seleccionar categoría" />
                 </SelectTrigger>
-                <SelectContent className="bg-[#1A1A1A] border-[#2A2A2A]">
+                <SelectContent className="bg-background border-input">
                   {JEWELRY_CATEGORIES.map((cat) => (
-                    <SelectItem key={cat} value={cat} className="text-[#F5F5F0] focus:bg-[#2A2A2A] focus:text-[#D4AF37]">
+                    <SelectItem key={cat} value={cat} className="text-foreground focus:bg-secondary focus:text-primary">
                       {cat}
                     </SelectItem>
                   ))}
@@ -198,7 +198,7 @@ export function ProductForm({ onAddProduct, collections }: ProductFormProps) {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="material" className="flex items-center gap-2 text-[#D4AF37] text-xs tracking-wide uppercase">
+              <Label htmlFor="material" className="flex items-center gap-2 text-foreground text-sm font-[family-name:var(--font-montserrat)]">
                 <Sparkles className="h-3.5 w-3.5" />
                 Material Principal *
               </Label>
@@ -206,12 +206,12 @@ export function ProductForm({ onAddProduct, collections }: ProductFormProps) {
                 value={formData.material}
                 onValueChange={(value) => handleChange("material", value)}
               >
-                <SelectTrigger className="bg-[#1A1A1A] border-[#2A2A2A] text-[#F5F5F0] focus:ring-[#D4AF37]/20">
+                <SelectTrigger className="bg-background border-input text-foreground">
                   <SelectValue placeholder="Seleccionar material" />
                 </SelectTrigger>
-                <SelectContent className="bg-[#1A1A1A] border-[#2A2A2A]">
+                <SelectContent className="bg-background border-input">
                   {JEWELRY_MATERIALS.map((mat) => (
-                    <SelectItem key={mat} value={mat} className="text-[#F5F5F0] focus:bg-[#2A2A2A] focus:text-[#D4AF37]">
+                    <SelectItem key={mat} value={mat} className="text-foreground focus:bg-secondary focus:text-primary">
                       {mat}
                     </SelectItem>
                   ))}
@@ -220,7 +220,7 @@ export function ProductForm({ onAddProduct, collections }: ProductFormProps) {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="weight" className="flex items-center gap-2 text-[#D4AF37] text-xs tracking-wide uppercase">
+              <Label htmlFor="weight" className="flex items-center gap-2 text-foreground text-sm font-[family-name:var(--font-montserrat)]">
                 <Scale className="h-3.5 w-3.5" />
                 Peso
               </Label>
@@ -229,7 +229,7 @@ export function ProductForm({ onAddProduct, collections }: ProductFormProps) {
                 placeholder="5.2g"
                 value={formData.weight}
                 onChange={(e) => handleChange("weight", e.target.value)}
-                className="bg-[#1A1A1A] border-[#2A2A2A] text-[#F5F5F0] placeholder:text-[#8B8B7A]/50 focus:border-[#D4AF37] focus:ring-[#D4AF37]/20"
+                className="bg-background border-input text-foreground placeholder:text-muted-foreground/50"
               />
             </div>
           </div>
@@ -237,7 +237,7 @@ export function ProductForm({ onAddProduct, collections }: ProductFormProps) {
           {/* Tercera fila: Colección e Imagen */}
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="collection" className="flex items-center gap-2 text-[#D4AF37] text-xs tracking-wide uppercase">
+              <Label htmlFor="collection" className="flex items-center gap-2 text-foreground text-sm font-[family-name:var(--font-montserrat)]">
                 <Layers className="h-3.5 w-3.5" />
                 Colección
               </Label>
@@ -247,7 +247,7 @@ export function ProductForm({ onAddProduct, collections }: ProductFormProps) {
                 placeholder="Esmeraldas Colombianas"
                 value={formData.collection}
                 onChange={(e) => handleChange("collection", e.target.value)}
-                className="bg-[#1A1A1A] border-[#2A2A2A] text-[#F5F5F0] placeholder:text-[#8B8B7A]/50 focus:border-[#D4AF37] focus:ring-[#D4AF37]/20"
+                className="bg-background border-input text-foreground placeholder:text-muted-foreground/50"
               />
               <datalist id="collections">
                 {collections.map((col) => (
@@ -257,7 +257,7 @@ export function ProductForm({ onAddProduct, collections }: ProductFormProps) {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="productImage" className="flex items-center gap-2 text-[#D4AF37] text-xs tracking-wide uppercase">
+              <Label htmlFor="productImage" className="flex items-center gap-2 text-foreground text-sm font-[family-name:var(--font-montserrat)]">
                 <ImageIcon className="h-3.5 w-3.5" />
                 Imagen de la Pieza
               </Label>
@@ -266,18 +266,18 @@ export function ProductForm({ onAddProduct, collections }: ProductFormProps) {
                 type="file"
                 accept="image/*"
                 onChange={handleImageChange}
-                className="bg-[#1A1A1A] border-[#2A2A2A] text-[#F5F5F0] file:bg-[#D4AF37]/10 file:text-[#D4AF37] file:border-[#D4AF37]/30 file:border file:rounded-md file:px-3 file:mr-3 file:font-medium hover:file:bg-[#D4AF37]/20"
+                className="bg-background border-input text-foreground file:bg-primary/10 file:text-primary file:border-primary/30 file:border file:rounded-md file:px-3 file:mr-3 file:font-medium hover:file:bg-primary/20"
               />
             </div>
           </div>
 
           {/* Materiales disponibles */}
           <div className="space-y-3">
-            <Label className="flex items-center gap-2 text-[#D4AF37] text-xs tracking-wide uppercase">
+            <Label className="flex items-center gap-2 text-foreground text-sm font-[family-name:var(--font-montserrat)]">
               <Sparkles className="h-3.5 w-3.5" />
               Materiales Disponibles para Pedido Personalizado
             </Label>
-            <div className="flex flex-wrap gap-4 rounded-lg border border-[#2A2A2A] bg-[#0A0A0A]/50 p-4">
+            <div className="flex flex-wrap gap-4 rounded-lg border border-border bg-secondary/40 p-4">
               {JEWELRY_MATERIALS.map((material) => (
                 <div key={material} className="flex items-center space-x-2">
                   <Checkbox
@@ -286,11 +286,11 @@ export function ProductForm({ onAddProduct, collections }: ProductFormProps) {
                     onCheckedChange={(checked) =>
                       handleMaterialToggle(material, checked as boolean)
                     }
-                    className="border-[#D4AF37]/50 data-[state=checked]:bg-[#047857] data-[state=checked]:border-[#047857]"
+                    className="border-primary/50 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                   />
                   <label
                     htmlFor={`material-${material}`}
-                    className="text-sm font-medium leading-none text-[#F5F5F0]/80 cursor-pointer hover:text-[#D4AF37] transition-colors"
+                    className="text-sm font-medium leading-none text-foreground cursor-pointer hover:text-primary transition-colors"
                   >
                     {material}
                   </label>
@@ -301,7 +301,7 @@ export function ProductForm({ onAddProduct, collections }: ProductFormProps) {
 
           {/* Descripción */}
           <div className="space-y-2">
-            <Label htmlFor="description" className="flex items-center gap-2 text-[#D4AF37] text-xs tracking-wide uppercase">
+            <Label htmlFor="description" className="flex items-center gap-2 text-foreground text-sm font-[family-name:var(--font-montserrat)]">
               <FileText className="h-3.5 w-3.5" />
               Descripción
             </Label>
@@ -311,7 +311,7 @@ export function ProductForm({ onAddProduct, collections }: ProductFormProps) {
               value={formData.description}
               onChange={(e) => handleChange("description", e.target.value)}
               rows={3}
-              className="bg-[#1A1A1A] border-[#2A2A2A] text-[#F5F5F0] placeholder:text-[#8B8B7A]/50 focus:border-[#D4AF37] focus:ring-[#D4AF37]/20 resize-none"
+              className="bg-background border-input text-foreground placeholder:text-muted-foreground/50 resize-none"
             />
           </div>
 
@@ -319,7 +319,7 @@ export function ProductForm({ onAddProduct, collections }: ProductFormProps) {
           <div className="flex items-center gap-4 pt-2">
             <Button
               type="submit"
-              className="flex-1 sm:flex-none bg-[#047857] hover:bg-[#059669] text-[#F5F5F0] font-semibold tracking-wide shadow-lg shadow-[#047857]/20 transition-all duration-300"
+              className="flex-1 sm:flex-none bg-primary hover:bg-primary/90 text-primary-foreground font-semibold tracking-wide shadow-lg shadow-primary/20 transition-all duration-300"
             >
               <Plus className="mr-2 h-4 w-4" />
               Agregar Pieza al Catálogo
@@ -327,14 +327,14 @@ export function ProductForm({ onAddProduct, collections }: ProductFormProps) {
             {formData.image && (
               <div className="flex items-center gap-3">
                 <div className="relative">
-                  <div className="absolute inset-0 bg-[#047857] blur-md opacity-30" />
+                  <div className="absolute inset-0 bg-primary blur-md opacity-30" />
                   <img
                     src={formData.image || "/placeholder.svg"}
                     alt="Preview"
-                    className="relative h-14 w-14 rounded-lg border-2 border-[#D4AF37]/50 object-cover"
+                    className="relative h-14 w-14 rounded-lg border-2 border-primary/50 object-cover"
                   />
                 </div>
-                <span className="text-xs text-[#8B8B7A] tracking-wide">Vista previa</span>
+                <span className="text-xs text-muted-foreground tracking-wide">Vista previa</span>
               </div>
             )}
           </div>
@@ -342,7 +342,7 @@ export function ProductForm({ onAddProduct, collections }: ProductFormProps) {
       </CardContent>
       
       {/* Bottom emerald accent */}
-      <div className="h-px bg-gradient-to-r from-transparent via-[#047857]/30 to-transparent" />
+      <div className="h-px bg-border" />
     </Card>
   )
 }

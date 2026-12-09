@@ -6,7 +6,7 @@ import Image from "next/image";
 import { useState } from "react"
 import { Menu, ShoppingBag, Search, User } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { useCart } from "@/lib/cart-context"
 
 const navigation = [
@@ -91,6 +91,7 @@ export function Header() {
                 </Button>
               </SheetTrigger>
               <SheetContent side="right" className="w-full sm:w-80">
+                <SheetTitle className="sr-only">Menú de navegación</SheetTitle>
                 <div className="flex flex-col gap-6 mt-8">
                   {navigation.map((item) => (
                     <Link

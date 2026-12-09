@@ -13,13 +13,19 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { products, categoryLabels, materialLabels } from "@/lib/data"
+import { categoryLabels, materialLabels } from "@/lib/data"
+import type { Product } from "@/lib/types"
 
 function CotizacionForm() {
   const searchParams = useSearchParams()
   const productId = searchParams.get("producto")
 
   const [selectedProduct, setSelectedProduct] = useState<string>("")
+  const [products, setProducts] = useState<Product[]>([])
+
+  useEffect(() => {
+    fetch("/api/products").then((r) => r.json()).then((j) => setProducts(j.products ?? [])).catch(() => {})
+  }, [])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(false)
 

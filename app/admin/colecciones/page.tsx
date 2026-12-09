@@ -16,10 +16,9 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { products } from "@/lib/data"
-import { supabase } from "@/lib/supabase"
+import type { Product } from "@/lib/types"
+import { uploadToServer } from "@/lib/upload"
 import type { Collection } from "@/lib/types"
-import { deleteImageAndRow } from "@/lib/api/deleteimage";
 
 
 export default function AdminColeccionesPage() {
@@ -28,19 +27,26 @@ export default function AdminColeccionesPage() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
   const [editingCollection, setEditingCollection] = useState<Collection | null>(null)
   const [editPreview, setEditPreview] = useState<string | null>(null)
+  const [products, setProducts] = useState<Product[]>([])
+
+  // Productos reales para el conteo por colección
+  useEffect(() => {
+    fetch("/api/products")
+      .then((r) => r.json())
+      .then((j) => setProducts(j.products ?? []))
+      .catch(() => setProducts([]))
+  }, [])
 
   // Leer colecciones al montar
   useEffect(() => {
     const fetchCollections = async () => {
-      const { data, error } = await supabase
-        .from("collections")
-        .select("*")
-        .order("created_at", { ascending: false })
-
-      if (error) {
+      try {
+        const res = await fetch("/api/collections")
+        const json = await res.json()
+        if (!res.ok) throw new Error(json.error)
+        setCollections(json.collections ?? [])
+      } catch (error) {
         console.error("Error fetching collections:", error)
-      } else {
-        setCollections(data || [])
       }
     }
     fetchCollections()
@@ -52,83 +58,21 @@ export default function AdminColeccionesPage() {
   }
 
   // Eliminar colección
- const waitForDeletion = async (path: string, attempts = 6, delayMs = 1000) => {
-  for (let i = 0; i < attempts; i++) {
-    try {
-      const res = await fetch(`/api/check-file?path=${encodeURIComponent(path)}`);
-      const json = await res.json();
-      if (!res.ok) {
-        console.warn("check-file returned non-ok:", res.status, json);
-        // si hay error del servidor, esperar y reintentar
-      } else {
-        if (!json.exists) return true; // ya no existe
-      }
-    } catch (e) {
-      console.warn("Error checking file existence:", e);
-    }
-    await new Promise((r) => setTimeout(r, delayMs));
-  }
-  return false; // no confirmado
-};
-
-const handleDelete = async (collectionId: string, filePath?: string | null) => {
+const handleDelete = async (collectionId: string, _filePath?: string | null) => {
   if (!confirm("¿Seguro que quieres eliminar esta colección y su imagen?")) return;
-
   try {
-    // Llamada al endpoint que borra storage + fila
-    await deleteImageAndRow({ id: collectionId, filePath: filePath ?? undefined });
-
-    // Opcional: optimista, quitar del estado inmediatamente
+    const res = await fetch("/api/collections", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: collectionId }),
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error);
     setCollections(prev => prev.filter(c => c.id !== collectionId));
-
-    // Si quieres confirmar que el archivo fue eliminado físicamente:
-    if (filePath) {
-      const confirmed = await waitForDeletion(filePath);
-      if (!confirmed) {
-        console.warn("No se confirmó la eliminación del archivo en storage:", filePath);
-        // aquí puedes notificar al usuario o reintentar
-      } else {
-        console.log("El archivo fue eliminado del storage:", filePath);
-      }
-    }
-
-  } catch (err) {
-    console.error("Delete failed:", err);
-    alert("No se pudo eliminar. Revisa la consola para más detalles.");
+  } catch (err: any) {
+    alert("No se pudo eliminar: " + err.message);
   }
 };
-
-
-  // Subir archivo a Storage y devolver publicUrl (o null si falla)
-  const uploadImageAndGetUrl = async (file: File, folder = "collections") => {
-    try {
-      const filePath = `${folder}/${Date.now()}_${file.name}`
-      const { error: uploadError } = await supabase.storage.from("images").upload(filePath, file, {
-        upsert: true,
-      })
-      if (uploadError) {
-        console.error("Upload error:", uploadError)
-        return null
-      }
-      const { data: publicData } = supabase.storage.from("images").getPublicUrl(filePath)
-      return publicData.publicUrl
-    } catch (err) {
-      console.error("Upload exception:", err)
-      return null
-    }
-  }
-
-const uploadToServer = async (file: File) => {
-  const fd = new FormData();
-  fd.append("file", file);
-  const res = await fetch("/api/upload", { method: "POST", body: fd });
-  const json = await res.json();
-  if (!res.ok) throw new Error(json.error || "Upload failed");
-  return json.url as string;
-};
-
-
-
 
   // Añadir colección
   const handleAddCollection = async (formData: FormData) => {
@@ -140,29 +84,33 @@ const uploadToServer = async (file: File) => {
    // dentro de handleAddCollection
 const file = formData.get("image") as File | null;
 let imageUrl = "/placeholder.svg";
+let filePath: string | null = null;
 if (file && file.size > 0) {
-  imageUrl = await uploadToServer(file);
+  try {
+    const up = await uploadToServer(file, "collections");
+    imageUrl = up.url;
+    filePath = up.filePath;
+  } catch (err: any) {
+    alert("No se pudo subir la imagen: " + err.message);
+    return;
+  }
 }
 // luego insertar la colección con image: imageUrl
 
 
 
-    const newCollection = {
-      name,
-      description,
-      season,
-      image: imageUrl,
-      slug: name.toLowerCase().replace(/\s+/g, "-"),
+    const res = await fetch("/api/collections", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, description, season, image: imageUrl, file_path: filePath }),
+    })
+    const json = await res.json()
+    if (!res.ok) {
+      alert("Error al crear la colección: " + json.error)
+      return
     }
-
-    const { data, error } = await supabase.from("collections").insert(newCollection).select().single()
-
-    if (error) {
-      console.error("Error adding collection:", error)
-    } else if (data) {
-      setCollections((prev) => [data, ...prev])
-      setIsNewDialogOpen(false)
-    }
+    setCollections((prev) => [json.collection, ...prev])
+    setIsNewDialogOpen(false)
   }
 
   // Editar colección
@@ -175,26 +123,32 @@ if (file && file.size > 0) {
     const file = formData.get("image") as File | null
 
     let imageUrl = editingCollection.image || "/placeholder.svg"
+    let filePath = editingCollection.file_path ?? null
     if (file && file.size > 0) {
-      const uploaded = await uploadImageAndGetUrl(file, `collections/${editingCollection.slug}`)
-      if (uploaded) imageUrl = uploaded
+      try {
+        const up = await uploadToServer(file, "collections")
+        imageUrl = up.url
+        filePath = up.filePath
+      } catch (err: any) {
+        alert("No se pudo subir la imagen: " + err.message)
+        return
+      }
     }
 
-    const { data, error } = await supabase
-      .from("collections")
-      .update({ name, description, season, image: imageUrl })
-      .eq("id", editingCollection.id)
-      .select()
-      .single()
-
-    if (error) {
-      console.error("Error updating collection:", error)
-    } else if (data) {
-      setCollections((prev) => prev.map((c) => (c.id === editingCollection.id ? data : c)))
-      setEditingCollection(null)
-      setEditPreview(null)
-      setIsEditDialogOpen(false)
+    const res = await fetch("/api/collections", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: editingCollection.id, name, description, season, image: imageUrl, file_path: filePath }),
+    })
+    const json = await res.json()
+    if (!res.ok) {
+      alert("Error al actualizar: " + json.error)
+      return
     }
+    setCollections((prev) => prev.map((c) => (c.id === editingCollection.id ? json.collection : c)))
+    setEditingCollection(null)
+    setEditPreview(null)
+    setIsEditDialogOpen(false)
   }
 
   // Abrir diálogo de edición y preparar preview

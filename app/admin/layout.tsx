@@ -4,22 +4,37 @@ import type React from "react"
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { LayoutDashboard, Package, FolderOpen, Settings, ArrowLeft, Menu } from "lucide-react"
+import { LayoutDashboard, Package, FolderOpen, Settings, ArrowLeft, Menu, FileText, LogOut } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { useState } from "react"
 
 const navigation = [
   { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { name: "Productos", href: "/admin/productos", icon: Package },
   { name: "Colecciones", href: "/admin/colecciones", icon: FolderOpen },
-  { name: "Generador", href: "/admin/generador", icon: FolderOpen },
+  { name: "Generador", href: "/admin/generador", icon: FileText },
   { name: "Configuración", href: "/admin/configuracion", icon: Settings },
 ]
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" })
+    window.location.href = "/login"
+  }
+
+  const LogoutButton = () => (
+    <button
+      onClick={handleLogout}
+      className="flex w-full items-center gap-3 px-4 py-3 text-sm rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors font-[family-name:var(--font-montserrat)]"
+    >
+      <LogOut className="h-5 w-5" />
+      Cerrar sesión
+    </button>
+  )
 
   const NavLinks = () => (
     <>
@@ -63,6 +78,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         <nav className="px-4 space-y-1">
           <NavLinks />
+          <LogoutButton />
         </nav>
       </aside>
 
@@ -82,6 +98,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </Button>
           </SheetTrigger>
           <SheetContent side="left" className="w-64 p-0">
+            <SheetTitle className="sr-only">Menú de administración</SheetTitle>
             <div className="p-6">
               <Link href="/" className="flex items-center gap-2 text-primary hover:opacity-80 transition-opacity mb-4">
                 <ArrowLeft className="h-4 w-4" />
@@ -90,6 +107,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </div>
             <nav className="px-4 space-y-1">
               <NavLinks />
+              <LogoutButton />
             </nav>
           </SheetContent>
         </Sheet>

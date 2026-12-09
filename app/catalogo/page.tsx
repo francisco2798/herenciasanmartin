@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useMemo } from "react"
+import { useState, useMemo, useEffect } from "react"
 import { LayoutGrid, List } from "lucide-react"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
@@ -10,12 +10,16 @@ import { FilterSidebar } from "@/components/catalog/filter-sidebar"
 import { SortDropdown, type SortOption } from "@/components/catalog/sort-dropdown"
 import { ActiveFilters } from "@/components/catalog/active-filters"
 import { Button } from "@/components/ui/button"
-import { products } from "@/lib/data"
-import type { FilterOptions } from "@/lib/types"
-
-const maxPrice = Math.max(...products.map((p) => p.price))
+import type { FilterOptions, Product } from "@/lib/types"
 
 export default function CatalogoPage() {
+  const [products, setProducts] = useState<Product[]>([])
+  const [loading, setLoading] = useState(true)
+  const [collectionNames, setCollectionNames] = useState<string[]>([])
+  useEffect(() => {
+    fetch("/api/collections").then((r) => r.json()).then((j) => setCollectionNames((j.collections ?? []).map((c: any) => c.name))).catch(() => {})
+  }, [])
+  const maxPrice = useMemo(() => Math.max(0, ...products.map((p) => p.price)), [products])
   const [filters, setFilters] = useState<FilterOptions>({
     category: [],
     material: [],
@@ -26,6 +30,22 @@ export default function CatalogoPage() {
     inStock: null,
   })
   const [sortBy, setSortBy] = useState<SortOption>("featured")
+
+  // Cargar productos reales desde Supabase (con respaldo a los datos de ejemplo)
+  useEffect(() => {
+    fetch("/api/products")
+      .then((r) => r.json())
+      .then((j) => {
+        const list: Product[] = j.products ?? []
+        setProducts(list)
+        const top = Math.max(0, ...list.map((p) => p.price))
+        // Filtro por colección desde la URL (?collection=Nombre)
+        const col = new URLSearchParams(window.location.search).get("collection")
+        setFilters((f) => ({ ...f, priceRange: [0, top], collection: col ? [col] : f.collection }))
+      })
+      .catch(() => setProducts([]))
+      .finally(() => setLoading(false))
+  }, [])
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid")
 
   const filteredProducts = useMemo(() => {
@@ -72,7 +92,7 @@ export default function CatalogoPage() {
     }
 
     return result
-  }, [filters, sortBy])
+  }, [products, filters, sortBy])
 
   const removeFilter = (key: keyof FilterOptions, value: string) => {
     if (Array.isArray(filters[key])) {
@@ -108,7 +128,7 @@ export default function CatalogoPage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row gap-8">
             {/* Filters */}
-            <FilterSidebar filters={filters} onFiltersChange={setFilters} maxPrice={maxPrice} />
+            <FilterSidebar filters={filters} onFiltersChange={setFilters} maxPrice={maxPrice} collections={collectionNames} />
 
             {/* Products */}
             <div className="flex-1">
@@ -116,7 +136,7 @@ export default function CatalogoPage() {
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
                 <div className="flex items-center gap-4">
                   <div className="lg:hidden">
-                    <FilterSidebar filters={filters} onFiltersChange={setFilters} maxPrice={maxPrice} />
+                    <FilterSidebar filters={filters} onFiltersChange={setFilters} maxPrice={maxPrice} collections={collectionNames} />
                   </div>
                   <p className="text-sm text-muted-foreground font-[family-name:var(--font-montserrat)]">
                     {filteredProducts.length} producto{filteredProducts.length !== 1 ? "s" : ""}
@@ -153,7 +173,9 @@ export default function CatalogoPage() {
               </div>
 
               {/* Product Grid */}
-              {filteredProducts.length > 0 ? (
+              {loading ? (
+                <p className="text-center py-16 text-muted-foreground font-[family-name:var(--font-montserrat)]">Cargando productos...</p>
+              ) : filteredProducts.length > 0 ? (
                 <div
                   className={
                     viewMode === "grid" ? "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-8" : "flex flex-col gap-6"

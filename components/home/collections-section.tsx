@@ -1,9 +1,12 @@
 import Link from "next/link"
 import Image from "next/image"
 import { ArrowRight } from "lucide-react"
-import { collections } from "@/lib/data"
+import { getCollections } from "@/lib/products-server"
 
-export function CollectionsSection() {
+export async function CollectionsSection() {
+  const collections = await getCollections()
+  if (collections.length === 0) return null
+
   return (
     <section className="py-24 bg-secondary/30">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -18,7 +21,7 @@ export function CollectionsSection() {
           {collections.slice(0, 4).map((collection, index) => (
             <Link
               key={collection.id}
-              href={`/colecciones/${collection.slug}`}
+              href={`/catalogo?collection=${encodeURIComponent(collection.name)}`}
               className={`group relative overflow-hidden ${index === 0 ? "md:row-span-2" : ""}`}
             >
               <div className={`relative ${index === 0 ? "aspect-[3/4]" : "aspect-[16/9]"}`}>
@@ -32,7 +35,7 @@ export function CollectionsSection() {
 
                 <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-8">
                   <span className="text-xs tracking-widest text-background/70 mb-2 block font-[family-name:var(--font-montserrat)]">
-                    {collection.season.toUpperCase()}
+                    {(collection.season || "").toUpperCase()}
                   </span>
                   <h3 className="text-2xl sm:text-3xl font-semibold text-background mb-2">{collection.name}</h3>
                   <p className="text-sm text-background/80 mb-4 line-clamp-2 font-[family-name:var(--font-montserrat)]">

@@ -8,7 +8,7 @@ import { Slider } from "@/components/ui/slider"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { formatPrice } from "@/lib/format"
-import { categoryLabels, materialLabels, collections } from "@/lib/data"
+import { categoryLabels, materialLabels } from "@/lib/data"
 import type { FilterOptions } from "@/lib/types"
 
 interface FilterSidebarProps {
@@ -19,7 +19,7 @@ interface FilterSidebarProps {
 
 const seasons = ["Primavera 2025", "Verano 2025", "Otoño 2024", "Invierno 2024"]
 
-export function FilterSidebar({ filters, onFiltersChange, maxPrice }: FilterSidebarProps) {
+export function FilterSidebar({ filters, onFiltersChange, maxPrice, collections = [] }: FilterSidebarProps & { collections?: string[] }) {
   const [mobileOpen, setMobileOpen] = useState(false)
 
   const updateFilter = (key: keyof FilterOptions, value: unknown) => {
@@ -135,13 +135,16 @@ export function FilterSidebar({ filters, onFiltersChange, maxPrice }: FilterSide
           <ChevronDown className="h-4 w-4 transition-transform duration-200 [[data-state=open]>&]:rotate-180" />
         </CollapsibleTrigger>
         <CollapsibleContent className="pt-2 space-y-2">
-          {collections.map((col) => (
-            <label key={col.id} className="flex items-center gap-3 cursor-pointer py-1">
+          {collections.length === 0 && (
+            <p className="text-xs text-muted-foreground font-[family-name:var(--font-montserrat)]">Sin colecciones</p>
+          )}
+          {collections.map((name) => (
+            <label key={name} className="flex items-center gap-3 cursor-pointer py-1">
               <Checkbox
-                checked={filters.collection.includes(col.name)}
-                onCheckedChange={() => toggleArrayFilter("collection", col.name)}
+                checked={filters.collection.includes(name)}
+                onCheckedChange={() => toggleArrayFilter("collection", name)}
               />
-              <span className="text-sm font-[family-name:var(--font-montserrat)]">{col.name}</span>
+              <span className="text-sm font-[family-name:var(--font-montserrat)]">{name}</span>
             </label>
           ))}
         </CollapsibleContent>

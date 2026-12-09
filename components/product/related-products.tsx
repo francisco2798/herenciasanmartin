@@ -1,12 +1,13 @@
 import { ProductCard } from "@/components/product-card"
-import { products } from "@/lib/data"
+import { getProducts } from "@/lib/products-server"
 import type { Product } from "@/lib/types"
 
 interface RelatedProductsProps {
   currentProduct: Product
 }
 
-export function RelatedProducts({ currentProduct }: RelatedProductsProps) {
+export async function RelatedProducts({ currentProduct }: RelatedProductsProps) {
+  const products = await getProducts()
   const relatedProducts = products
     .filter(
       (p) =>

@@ -2,6 +2,7 @@
 
 import { MessageCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { useStoreSettings } from "@/lib/use-store-settings"
 
 interface WhatsAppButtonProps {
   productName?: string
@@ -9,7 +10,8 @@ interface WhatsAppButtonProps {
 }
 
 export function WhatsAppButton({ productName, fixed = true }: WhatsAppButtonProps) {
-  const phoneNumber = "573135043974"
+  const { whatsapp } = useStoreSettings()
+  const phoneNumber = whatsapp
   const message = productName
     ? `Hola, estoy interesado/a en el producto: ${productName}. ¿Podrían darme más información?`
     : "Hola, me gustaría obtener más información sobre su joyería."
