@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { DEFAULT_SETTINGS, type StoreSettings } from "@/lib/settings"
 import { SOCIAL_NETWORKS } from "@/lib/social"
 import { categoryLabels } from "@/lib/data"
+import { SEASON_LABELS, seasonFor } from "@/lib/seasons"
 
 const font = "font-[family-name:var(--font-montserrat)]"
 
@@ -103,6 +104,30 @@ export default function AdminConfiguracionPage() {
                 <Label htmlFor="storeDescription" className={font}>Descripción</Label>
                 <Textarea id="storeDescription" {...text("storeDescription")} />
               </div>
+            </CardContent>
+          </Card>
+
+          <Card className="mt-6">
+            <CardHeader>
+              <CardTitle>Decoración de temporada</CardTitle>
+              <CardDescription className={font}>
+                Figuras que caen suavemente por la página en fechas especiales. En automático: copos de nieve en diciembre, destellos dorados en fin de año,
+                corazones en San Valentín y Amor y Amistad, y pétalos antes del Día de la Madre. Los visitantes pueden quitarla con un botón.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <select
+                value={(s as any).seasonalDecor ?? "auto"}
+                onChange={(e) => set("seasonalDecor" as any, e.target.value as any)}
+                className={`h-10 w-full max-w-md rounded-md border border-border bg-background px-3 text-sm ${font}`}
+              >
+                <option value="auto">Automática según la fecha</option>
+                <option value="off">Apagada</option>
+                {Object.entries(SEASON_LABELS).map(([k, l]) => <option key={k} value={k}>Siempre: {l}</option>)}
+              </select>
+              <p className={`text-xs text-muted-foreground ${font}`}>
+                Hoy, en automático, se muestra: <strong>{seasonFor() === "none" ? "ninguna" : SEASON_LABELS[seasonFor() as keyof typeof SEASON_LABELS]}</strong>
+              </p>
             </CardContent>
           </Card>
 

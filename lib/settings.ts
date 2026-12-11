@@ -3,6 +3,8 @@ export interface StoreSettings {
   currency: string
   storeDescription: string
   maintenanceMode: boolean
+  // Decoración de temporada: "auto" (según la fecha), "off" o un tema fijo
+  seasonalDecor: string
   // Mensaje y fecha estimada de reapertura mientras la tienda está cerrada
   maintenanceMessage: string
   maintenanceMessageEn: string
@@ -55,6 +57,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   currency: "COP",
   storeDescription: "Joyería de alta gama con esmeraldas colombianas",
   maintenanceMode: false,
+  seasonalDecor: "auto",
   maintenanceMessage: "Estamos renovando nuestra tienda en línea para ofrecerte una mejor experiencia. Mientras tanto, escríbenos por WhatsApp y con gusto te atendemos.",
   maintenanceMessageEn: "We are renewing our online store to offer you a better experience. Meanwhile, write to us on WhatsApp and we will gladly help you.",
   maintenanceUntil: "",

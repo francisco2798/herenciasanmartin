@@ -4,7 +4,7 @@ import type React from "react"
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { ArrowLeft, Film, Rotate3d, Gem, Languages, Loader2, Printer, RefreshCw, ShieldCheck, Tag, Upload, X } from "lucide-react"
+import { ArrowLeft, Film, Rotate3d, Hand, Gem, Languages, Loader2, Printer, RefreshCw, ShieldCheck, Tag, Upload, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -53,6 +53,7 @@ type FormState = {
   nameEn: string
   descriptionEn: string
   spinImages: string[]
+  tryOnImage: string
 }
 
 // ISO → valor para <input type="datetime-local"> en hora local
@@ -96,6 +97,7 @@ const EMPTY: FormState = {
   nameEn: "",
   descriptionEn: "",
   spinImages: [],
+  tryOnImage: "",
 }
 
 const ORIGINS = ["Muzo", "Chivor", "Coscuez", "Gachalá", "La Pita", "Peñas Blancas", "Otra (Colombia)"]
@@ -144,6 +146,7 @@ export function ProductEditor({ product }: { product?: Product }) {
           certificateCode: product.certificateCode ?? "",
           videoUrl: product.videoUrl ?? "",
           spinImages: product.spinImages ?? [],
+          tryOnImage: product.tryOnImage ?? "",
           nameEn: product.nameEn ?? "",
           descriptionEn: product.descriptionEn ?? "",
         }
@@ -226,6 +229,24 @@ export function ProductEditor({ product }: { product?: Product }) {
     } finally {
       setSpinUploading("")
       if (spinInput.current) spinInput.current.value = ""
+    }
+  }
+
+  // Pruébatela virtual: imagen de la joya sin fondo
+  const tryOnInput = useRef<HTMLInputElement>(null)
+  const [tryOnUploading, setTryOnUploading] = useState(false)
+  const handleTryOn = async (file?: File) => {
+    if (!file) return
+    if (!["image/png", "image/webp"].includes(file.type)) return setError("Para la prueba virtual usa un PNG o WEBP con fondo transparente")
+    setTryOnUploading(true)
+    setError("")
+    try {
+      set("tryOnImage", (await uploadToServer(file, "products")).url)
+    } catch (err: any) {
+      setError(err.message)
+    } finally {
+      setTryOnUploading(false)
+      if (tryOnInput.current) tryOnInput.current.value = ""
     }
   }
 
@@ -425,6 +446,31 @@ export function ProductEditor({ product }: { product?: Product }) {
                     hidden
                     onChange={(e) => handleFiles(e.target.files)}
                   />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Pruébatela virtual */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Hand className="h-5 w-5 text-primary" /> Pruébatela virtual</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className={`text-xs text-muted-foreground ${font}`}>
+                  Sube una foto de la joya <strong>sin fondo</strong> (PNG o WEBP transparente), vista de frente. El cliente podrá ponerla sobre una foto de su mano,
+                  oreja o cuello. Para quitar el fondo de una foto puedes usar herramientas gratuitas como remove.bg. Si lo dejas vacío, el botón no aparece.
+                </p>
+                <div className="flex items-center gap-4">
+                  <div className="h-24 w-24 rounded-lg border border-border bg-[conic-gradient(#eee_25%,#fff_0_50%,#eee_0_75%,#fff_0)] bg-[length:16px_16px] flex items-center justify-center overflow-hidden">
+                    {form.tryOnImage ? <img src={form.tryOnImage} alt="" className="max-h-full max-w-full object-contain" /> : <Hand className="h-6 w-6 text-muted-foreground/40" />}
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <Button type="button" variant="outline" disabled={tryOnUploading} onClick={() => tryOnInput.current?.click()} className={`gap-2 bg-transparent ${font}`}>
+                      {tryOnUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} {form.tryOnImage ? "Cambiar imagen" : "Subir imagen sin fondo"}
+                    </Button>
+                    {form.tryOnImage && <Button type="button" variant="ghost" size="sm" onClick={() => set("tryOnImage", "")} className={`text-destructive ${font}`}>Quitar</Button>}
+                  </div>
+                  <input ref={tryOnInput} type="file" accept="image/png,image/webp" hidden onChange={(e) => handleTryOn(e.target.files?.[0])} />
                 </div>
               </CardContent>
             </Card>

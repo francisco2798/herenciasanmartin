@@ -300,3 +300,6 @@ create table if not exists public.campaigns (
 );
 create index if not exists campaigns_dates_idx on public.campaigns (starts_at, ends_at);
 alter table public.campaigns enable row level security;
+
+-- Prueba virtual: imagen PNG/WEBP de la joya con fondo transparente
+alter table public.products add column if not exists try_on_image text;

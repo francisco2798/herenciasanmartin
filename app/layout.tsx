@@ -6,6 +6,7 @@ import { CartProvider } from "@/lib/cart-context"
 import { PreferencesProvider } from "@/lib/preferences"
 import { ShortlistsProvider } from "@/lib/shortlists"
 import { CompareBar } from "@/components/compare-bar"
+import { SeasonalDecor } from "@/components/seasonal-decor"
 import "./globals.css"
 
 // Fuentes incluidas en el proyecto (app/fonts) para no depender de Google Fonts al publicar
@@ -71,6 +72,7 @@ export default function RootLayout({
             <CartProvider>
               {children}
               <CompareBar />
+              <SeasonalDecor />
             </CartProvider>
           </ShortlistsProvider>
           </PreferencesProvider>

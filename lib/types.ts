@@ -44,6 +44,8 @@ export interface Product {
   descriptionEn?: string
   // Fotos para la vista 360° (en orden, girando alrededor de la pieza)
   spinImages?: string[]
+  // Imagen de la joya sin fondo (PNG/WEBP transparente) para "Pruébatela virtual"
+  tryOnImage?: string
   // Campaña de temporada que puso la oferta (si aplica)
   saleCampaign?: string | null
 }

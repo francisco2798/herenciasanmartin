@@ -6,6 +6,7 @@ import { BadgeCheck, CalendarDays, Gem, Minus, Plus, ShieldCheck, ShoppingBag, S
 import { LikeButton } from "@/components/product/like-button"
 import { ShareButton } from "@/components/product/share-menu"
 import { CompareToggle } from "@/components/product/shortlist-buttons"
+import { TryOnButton } from "@/components/product/try-on"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
@@ -341,6 +342,9 @@ export function ProductInfo({ product }: ProductInfoProps) {
 
       {/* Avísame cuando vuelva */}
       {!product.inStock && <StockAlertForm productId={product.id} />}
+
+      {/* Pruébatela virtual */}
+      {product.tryOnImage && <TryOnButton jewelImage={product.tryOnImage} productName={name} category={product.category} />}
 
       {/* WhatsApp */}
       <WhatsAppButton productName={name} productSku={product.sku} productPrice={product.price} fixed={false} />
