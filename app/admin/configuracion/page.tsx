@@ -70,7 +70,7 @@ export default function AdminConfiguracionPage() {
       </div>
 
       <Tabs defaultValue="general" className="space-y-6">
-        <TabsList>
+        <TabsList className="flex flex-wrap h-auto justify-start gap-1">
           <TabsTrigger value="general" className={font}>General</TabsTrigger>
           <TabsTrigger value="contacto" className={font}>Contacto</TabsTrigger>
           <TabsTrigger value="envios" className={font}>Envíos</TabsTrigger>
@@ -79,6 +79,7 @@ export default function AdminConfiguracionPage() {
           <TabsTrigger value="citas" className={font}>Citas</TabsTrigger>
           <TabsTrigger value="certificado" className={font}>Certificado y grabado</TabsTrigger>
           <TabsTrigger value="garantia" className={font}>Garantía</TabsTrigger>
+          <TabsTrigger value="comprobantes" className={font}>Comprobantes</TabsTrigger>
         </TabsList>
 
         <TabsContent value="general">
@@ -102,13 +103,45 @@ export default function AdminConfiguracionPage() {
                 <Label htmlFor="storeDescription" className={font}>Descripción</Label>
                 <Textarea id="storeDescription" {...text("storeDescription")} />
               </div>
-              <div className="flex items-center justify-between pt-4">
+            </CardContent>
+          </Card>
+
+          <Card className={`mt-6 ${s.maintenanceMode ? "border-amber-400 border-2" : ""}`}>
+            <CardHeader>
+              <div className="flex items-start justify-between gap-4">
                 <div>
-                  <Label className={font}>Modo mantenimiento</Label>
-                  <p className={`text-xs text-muted-foreground ${font}`}>Desactiva temporalmente la tienda</p>
+                  <CardTitle>Modo mantenimiento</CardTitle>
+                  <CardDescription className={font}>
+                    Cierra la tienda temporalmente: los visitantes ven una página de “Volvemos pronto” con tus datos de contacto.
+                    Tú, con la sesión del administrador abierta, sigues viendo y probando la página normal.
+                  </CardDescription>
                 </div>
                 <Switch checked={s.maintenanceMode} onCheckedChange={(v) => set("maintenanceMode", v)} />
               </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {s.maintenanceMode && (
+                <p className={`text-sm rounded-md bg-amber-50 text-amber-900 border border-amber-300 p-3 ${font}`}>
+                  ⚠️ Al guardar, la tienda queda cerrada para los clientes (tarda hasta 20 segundos en aplicarse).
+                </p>
+              )}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="maintenanceMessage" className={font}>Mensaje (español)</Label>
+                  <Textarea id="maintenanceMessage" rows={3} {...text("maintenanceMessage")} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="maintenanceMessageEn" className={font}>Mensaje (inglés)</Label>
+                  <Textarea id="maintenanceMessageEn" rows={3} {...text("maintenanceMessageEn")} />
+                </div>
+              </div>
+              <div className="space-y-2 max-w-sm">
+                <Label htmlFor="maintenanceUntil" className={font}>Reabrimos el (opcional, muestra una cuenta regresiva)</Label>
+                <Input id="maintenanceUntil" type="datetime-local" {...text("maintenanceUntil")} />
+              </div>
+              <a href="/mantenimiento" target="_blank" className={`text-sm text-primary hover:underline ${font}`}>
+                Ver cómo se ve la página de mantenimiento →
+              </a>
             </CardContent>
           </Card>
         </TabsContent>
@@ -310,6 +343,50 @@ export default function AdminConfiguracionPage() {
                     )
                   })}
                 </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="comprobantes">
+          <Card>
+            <CardHeader>
+              <CardTitle>Comprobantes en PDF</CardTitle>
+              <CardDescription className={font}>
+                Datos que aparecen en el documento que generas desde cada pedido (Admin → Pedidos → Comprobante).
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className={`text-xs rounded-md bg-secondary/60 p-3 ${font}`}>
+                Importante: este documento no reemplaza la factura electrónica de la DIAN. Si estás obligado a facturar
+                electrónicamente, úsalo como comprobante o cuenta de cobro y emite la factura con tu proveedor autorizado.
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="invoiceTitle" className={font}>Título del documento</Label>
+                  <Input id="invoiceTitle" placeholder="Comprobante de venta" {...text("invoiceTitle")} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="legalName" className={font}>Razón social o nombre del titular</Label>
+                  <Input id="legalName" placeholder="Vacío = nombre de la tienda" {...text("legalName")} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="taxId" className={font}>NIT o cédula</Label>
+                  <Input id="taxId" placeholder="900.123.456-7" {...text("taxId")} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="taxRegime" className={font}>Régimen (opcional)</Label>
+                  <Input id="taxRegime" placeholder="Ej: Responsable de IVA / No responsable de IVA" {...text("taxRegime")} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="invoiceTaxRate" className={font}>IVA incluido en los precios (%)</Label>
+                  <Input id="invoiceTaxRate" type="number" min="0" max="100" {...text("invoiceTaxRate")} />
+                  <p className={`text-xs text-muted-foreground ${font}`}>0 = no se muestra IVA. Si pones 19, el total se desglosa en base + IVA.</p>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="invoiceFooter" className={font}>Nota al pie</Label>
+                <Textarea id="invoiceFooter" rows={2} {...text("invoiceFooter")} />
               </div>
             </CardContent>
           </Card>

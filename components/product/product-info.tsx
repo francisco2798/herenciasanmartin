@@ -382,6 +382,9 @@ export function ProductInfo({ product }: ProductInfoProps) {
       <Button asChild variant="link" className={`w-full ${font}`}>
         <Link href={`/cotizacion?producto=${product.id}`}>{t("product.customQuote")}</Link>
       </Button>
+      <Link href="/disena-tu-joya" className={`block text-center text-sm text-muted-foreground hover:text-primary -mt-4 ${font}`}>
+        {t("design.cta")}
+      </Link>
     </div>
   )
 }

@@ -159,6 +159,12 @@ export default function CheckoutPage() {
                       </Label>
                       <Input id="phone" name="phone" type="tel" required className="font-[family-name:var(--font-montserrat)]" />
                     </div>
+                    <div className="space-y-2 sm:col-span-2">
+                      <Label htmlFor="document" className="font-[family-name:var(--font-montserrat)]">
+                        {t("co.document")}
+                      </Label>
+                      <Input id="document" name="document" maxLength={30} className="font-[family-name:var(--font-montserrat)]" />
+                    </div>
                   </div>
                 </div>
 

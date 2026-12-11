@@ -3,6 +3,17 @@ export interface StoreSettings {
   currency: string
   storeDescription: string
   maintenanceMode: boolean
+  // Mensaje y fecha estimada de reapertura mientras la tienda está cerrada
+  maintenanceMessage: string
+  maintenanceMessageEn: string
+  maintenanceUntil: string
+  // Datos para los comprobantes / facturas en PDF
+  invoiceTitle: string
+  legalName: string
+  taxId: string
+  taxRegime: string
+  invoiceTaxRate: number
+  invoiceFooter: string
   email: string
   phone: string
   whatsapp: string
@@ -44,6 +55,15 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   currency: "COP",
   storeDescription: "Joyería de alta gama con esmeraldas colombianas",
   maintenanceMode: false,
+  maintenanceMessage: "Estamos renovando nuestra tienda en línea para ofrecerte una mejor experiencia. Mientras tanto, escríbenos por WhatsApp y con gusto te atendemos.",
+  maintenanceMessageEn: "We are renewing our online store to offer you a better experience. Meanwhile, write to us on WhatsApp and we will gladly help you.",
+  maintenanceUntil: "",
+  invoiceTitle: "Comprobante de venta",
+  legalName: "",
+  taxId: "",
+  taxRegime: "",
+  invoiceTaxRate: 0,
+  invoiceFooter: "Gracias por tu compra. Conserva este documento junto con el certificado de autenticidad de tu joya.",
   email: "herenciasanmartinesmeraldas@gmail.com",
   phone: "+57 3008609538",
   whatsapp: "573135043974",

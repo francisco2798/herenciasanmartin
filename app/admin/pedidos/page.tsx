@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { Loader2, MessageCircle, Phone, Mail, MapPin, Trash2, ShoppingBag } from "lucide-react"
+import { Loader2, MessageCircle, Phone, Mail, MapPin, Trash2, ShoppingBag, FileText } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -216,11 +216,18 @@ export default function AdminPedidosPage() {
                           onChange={(e) => setNotes((n) => ({ ...n, [o.id]: e.target.value }))}
                           className={font}
                         />
-                        <div className="flex justify-between">
-                          <Button size="sm" variant="outline" className={font} disabled={notes[o.id] === undefined}
-                            onClick={() => update(o.id, { admin_notes: notes[o.id] })}>
-                            Guardar notas
-                          </Button>
+                        <div className="flex justify-between gap-2">
+                          <div className="flex gap-2">
+                            <Button size="sm" variant="outline" className={font} disabled={notes[o.id] === undefined}
+                              onClick={() => update(o.id, { admin_notes: notes[o.id] })}>
+                              Guardar notas
+                            </Button>
+                            <Button asChild size="sm" className={`gap-1.5 ${font}`}>
+                              <a href={`/admin/comprobante/${o.id}`} target="_blank" rel="noopener noreferrer">
+                                <FileText className="h-4 w-4" /> Comprobante PDF
+                              </a>
+                            </Button>
+                          </div>
                           <Button size="sm" variant="ghost" className="text-destructive" onClick={() => remove(o)}>
                             <Trash2 className="h-4 w-4" />
                           </Button>

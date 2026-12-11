@@ -5,9 +5,46 @@ import { verifySessionToken, SESSION_COOKIE } from "@/lib/auth"
 // Rutas API que solo puede usar el administrador
 const ADMIN_API = ["/api/upload", "/api/delete-image", "/api/check-file", "/api/quotes", "/api/likes/stats", "/api/subscribers", "/api/backup"]
 
+// Modo mantenimiento: se lee de Configuración y se guarda 20 segundos en memoria
+let maintCache: { on: boolean; at: number } | null = null
+async function maintenanceOn() {
+  if (maintCache && Date.now() - maintCache.at < 20_000) return maintCache.on
+  let on = false
+  try {
+    const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (url && key) {
+      const r = await fetch(`${url}/rest/v1/settings?id=eq.1&select=data`, {
+        headers: { apikey: key, Authorization: `Bearer ${key}` },
+        cache: "no-store",
+      })
+      const rows = await r.json()
+      on = Boolean(rows?.[0]?.data?.maintenanceMode)
+    }
+  } catch {
+    on = maintCache?.on ?? false
+  }
+  maintCache = { on, at: Date.now() }
+  return on
+}
+
+// Páginas que siguen abiertas aunque la tienda esté en mantenimiento
+const OPEN_WHEN_CLOSED = ["/mantenimiento", "/login", "/admin", "/api", "/verificar"]
+
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
   const ok = await verifySessionToken(req.cookies.get(SESSION_COOKIE)?.value)
+
+  // Tienda cerrada: los visitantes ven /mantenimiento (el administrador con sesión sigue viendo todo)
+  if (!ok && !OPEN_WHEN_CLOSED.some((p) => pathname === p || pathname.startsWith(`${p}/`)) && (await maintenanceOn())) {
+    const url = req.nextUrl.clone()
+    url.pathname = "/mantenimiento"
+    url.search = ""
+    return NextResponse.rewrite(url)
+  }
+  if (pathname === "/mantenimiento" && !(await maintenanceOn())) {
+    return NextResponse.redirect(new URL("/", req.url))
+  }
 
   // Panel admin -> pide login
   if (pathname.startsWith("/admin") && !ok) {
@@ -42,5 +79,6 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/api/products/:path*", "/api/settings/:path*", "/api/collections/:path*", "/api/upload/:path*", "/api/delete-image/:path*", "/api/check-file/:path*", "/api/orders/:path*", "/api/quotes/:path*", "/api/banners/:path*", "/api/likes/:path*", "/api/subscribers/:path*", "/api/appointments/:path*", "/api/stock-alerts/:path*", "/api/carts/:path*", "/api/reviews/:path*", "/api/backup/:path*", "/api/posts/:path*", "/api/campaigns/:path*"],
+  // Todas las rutas menos archivos estáticos (imágenes, fuentes, íconos…)
+  matcher: ["/((?!_next/static|_next/image|favicon|.*\\.(?:png|jpg|jpeg|gif|webp|avif|svg|ico|woff2?|txt|xml|webmanifest)$).*)"],
 }

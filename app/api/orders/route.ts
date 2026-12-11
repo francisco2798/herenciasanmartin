@@ -82,7 +82,7 @@ export async function POST(req: Request) {
         order_number: orderNumber,
         customer: {
           firstName: clean(c.firstName), lastName: clean(c.lastName), email: clean(c.email), phone: clean(c.phone),
-          address: clean(c.address), city: clean(c.city), state: clean(c.state), zip: clean(c.zip), notes: clean(c.notes),
+          address: clean(c.address), city: clean(c.city), state: clean(c.state), zip: clean(c.zip), notes: clean(c.notes), document: clean(c.document).slice(0, 30),
           lang: body.lang === "en" ? "en" : "es",
         },
         items,

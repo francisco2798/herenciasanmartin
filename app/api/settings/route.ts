@@ -27,6 +27,8 @@ export async function PUT(req: Request) {
       shippingCost: Number(body.shippingCost ?? DEFAULT_SETTINGS.shippingCost),
       freeShippingMin: Number(body.freeShippingMin ?? DEFAULT_SETTINGS.freeShippingMin),
       whatsapp: String(body.whatsapp ?? "").replace(/\D/g, ""),
+      invoiceTaxRate: Math.min(100, Math.max(0, Number(body.invoiceTaxRate ?? 0) || 0)),
+      maintenanceMode: Boolean(body.maintenanceMode),
       engravingPrice: Math.max(0, Number(body.engravingPrice ?? DEFAULT_SETTINGS.engravingPrice) || 0),
       engravingMaxChars: Math.min(60, Math.max(1, Number(body.engravingMaxChars ?? 20) || 20)),
       engravingCategories: Array.isArray(body.engravingCategories) ? body.engravingCategories.map(String) : DEFAULT_SETTINGS.engravingCategories,

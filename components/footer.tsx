@@ -58,6 +58,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/disena-tu-joya" className="text-sm text-background/70 hover:text-background transition-colors">
+                  {t("nav.design")}
+                </Link>
+              </li>
+              <li>
                 <Link href="/agendar-cita" className="text-sm text-background/70 hover:text-background transition-colors">
                   {t("nav.appointment")}
                 </Link>

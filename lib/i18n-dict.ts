@@ -395,6 +395,9 @@ export const DICT: Record<Lang, Record<string, string>> = {
     "blog.ctaTitle": "¿Te enamoraste de una esmeralda?",
     "blog.ctaCatalog": "Ver el catálogo",
     "blog.more": "Más artículos",
+    "co.document": "Cédula o NIT (opcional, para tu comprobante)",
+    "nav.design": "Diseña tu joya",
+    "design.cta": "¿No es exactamente lo que buscas? Diseña tu propia joya →",
   },
   en: {
     "about.cta": "Discover the Magic of Emeralds",
@@ -788,5 +791,8 @@ export const DICT: Record<Lang, Record<string, string>> = {
     "blog.ctaTitle": "Fell in love with an emerald?",
     "blog.ctaCatalog": "Browse the catalog",
     "blog.more": "More articles",
+    "co.document": "ID or tax number (optional, for your receipt)",
+    "nav.design": "Design your jewel",
+    "design.cta": "Not exactly what you're looking for? Design your own piece →",
   },
 }
