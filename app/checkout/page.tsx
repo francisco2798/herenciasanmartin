@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import Link from "next/link"
 import { ArrowLeft, Building2, MessageCircle, Store } from "lucide-react"
 import { Header } from "@/components/header"
@@ -24,10 +24,48 @@ export default function CheckoutPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [paymentMethod, setPaymentMethod] = useState("transfer")
   const [error, setError] = useState("")
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // Identificador del carrito (para saber si se convirtió en pedido o quedó abandonado)
+  const cartSession = () => {
+    try {
+      let id = localStorage.getItem("hsm-cart-session")
+      if (!id) {
+        id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+        localStorage.setItem("hsm-cart-session", id)
+      }
+      return id
+    } catch {
+      return ""
+    }
+  }
+
+  // Guarda el carrito con el contacto del cliente apenas lo escribe (carrito abandonado)
+  const saveCart = (form: HTMLFormElement) => {
+    if (saveTimer.current) clearTimeout(saveTimer.current)
+    saveTimer.current = setTimeout(() => {
+      const f = Object.fromEntries(new FormData(form).entries()) as Record<string, string>
+      if (!f.email && !f.phone) return
+      fetch("/api/carts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: cartSession(),
+          name: `${f.firstName ?? ""} ${f.lastName ?? ""}`.trim(),
+          email: f.email,
+          phone: f.phone,
+          lang: document.documentElement.lang,
+          items: items.map((i) => ({ productId: i.product.id, quantity: i.quantity, certificate: !!i.certificate, engraving: i.engraving || "", ringSize: i.ringSize || "" })),
+        }),
+      }).catch(() => {})
+    }, 600)
+  }
 
   // Guarda el pedido en Supabase (los precios los recalcula el servidor)
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    const noSize = items.find((i) => i.product.category === "anillos" && !i.ringSize)
+    if (noSize) return setError(t("ring.missingCheckout", { name: noSize.product.name }))
     setIsSubmitting(true)
     setError("")
     const f = Object.fromEntries(new FormData(e.currentTarget).entries())
@@ -39,11 +77,16 @@ export default function CheckoutPage() {
           customer: f,
           paymentMethod,
           lang: document.documentElement.lang,
-          items: items.map((i) => ({ productId: i.product.id, quantity: i.quantity })),
+          cartSession: cartSession(),
+          items: items.map((i) => ({ productId: i.product.id, quantity: i.quantity, certificate: !!i.certificate, engraving: i.engraving || "", ringSize: i.ringSize || "" })),
         }),
       })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || t("co.error"))
+      if (saveTimer.current) clearTimeout(saveTimer.current)
+      try {
+        localStorage.removeItem("hsm-cart-session")
+      } catch {}
       clearCart()
       router.push(`/pedido-confirmado?n=${encodeURIComponent(json.orderNumber)}&m=${paymentMethod}`)
     } catch (err: any) {
@@ -87,7 +130,7 @@ export default function CheckoutPage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
             {/* Form */}
             <div className="lg:col-span-2">
-              <form onSubmit={handleSubmit} className="space-y-8">
+              <form onSubmit={handleSubmit} onBlur={(e) => saveCart(e.currentTarget)} className="space-y-8">
                 {/* Contact Information */}
                 <div>
                   <h2 className="text-xl font-semibold mb-6">{t("co.contact")}</h2>

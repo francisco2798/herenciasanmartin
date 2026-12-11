@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { Heart } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { useShortlists } from "@/lib/shortlists"
 
 function getVisitorId() {
   try {
@@ -22,6 +23,7 @@ export function LikeButton({ productId }: { productId: string }) {
   const [count, setCount] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [pop, setPop] = useState(false)
+  const { setFavorite, isFavorite } = useShortlists()
 
   useEffect(() => {
     const visitorId = getVisitorId()
@@ -29,7 +31,8 @@ export function LikeButton({ productId }: { productId: string }) {
       .then((r) => r.json())
       .then((j) => {
         if (typeof j.count === "number") setCount(j.count)
-        setLiked(!!j.liked)
+        setLiked(!!j.liked || isFavorite(productId))
+        if (j.liked) setFavorite(productId, true, false)
       })
       .catch(() => {})
   }, [productId])
@@ -38,6 +41,7 @@ export function LikeButton({ productId }: { productId: string }) {
     const visitorId = getVisitorId()
     if (!visitorId || busy) return
     const next = !liked
+    setFavorite(productId, next, false)
     // Respuesta inmediata en pantalla; luego se confirma con el servidor
     setLiked(next)
     setCount((c) => Math.max(0, (c ?? 0) + (next ? 1 : -1)))

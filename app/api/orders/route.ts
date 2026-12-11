@@ -3,6 +3,10 @@ import { getSupabaseAdmin } from "@/lib/supabase-admin"
 import { calcShipping, ORDER_STATUSES, PAYMENT_METHODS, type OrderItem } from "@/lib/orders"
 import { rowToProduct } from "@/lib/product-mapper"
 import { DEFAULT_SETTINGS } from "@/lib/settings"
+import { lineExtras } from "@/lib/line-extras"
+import { needsRingSize } from "@/lib/ring-sizes"
+import { notifyRestock } from "@/lib/restock"
+import { sendNewOrderEmails, sendStatusEmail } from "@/lib/order-emails"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -20,8 +24,12 @@ export async function POST(req: Request) {
       if (!String(c[k] ?? "").trim()) return fail(`Falta el campo ${k}`, 400)
     }
     const payment = PAYMENT_METHODS[body.paymentMethod] ? body.paymentMethod : "transfer"
-    const wanted: { productId: string; quantity: number }[] = (body.items ?? [])
-      .map((i: any) => ({ productId: String(i.productId), quantity: Math.max(1, Math.floor(Number(i.quantity) || 1)) }))
+    const wanted: { productId: string; quantity: number; raw: any }[] = (body.items ?? [])
+      .map((i: any) => ({
+        productId: String(i.productId),
+        quantity: Math.max(1, Math.floor(Number(i.quantity) || 1)),
+        raw: i,
+      }))
       .slice(0, 50)
     if (!wanted.length) return fail("El carrito está vacío", 400)
 
@@ -31,6 +39,9 @@ export async function POST(req: Request) {
       .select("*")
       .in("id", wanted.map((w) => w.productId))
     if (error) throw error
+
+    const { data: st } = await supabase.from("settings").select("data").eq("id", 1).maybeSingle()
+    const settings = { ...DEFAULT_SETTINGS, ...((st?.data as object) ?? {}) }
 
     const items: OrderItem[] = []
     for (const w of wanted) {
@@ -42,18 +53,24 @@ export async function POST(req: Request) {
       }
       // Precio vigente (con oferta si está activa)
       const current = rowToProduct(p)
+      // Certificado, grabado y talla: se validan y cobran con los valores de Configuración
+      const ex = lineExtras(w.raw, current, settings)
+      if (needsRingSize(current.category) && !ex.ringSize) return fail(`Elige la talla del anillo "${p.name}"`, 400)
       items.push({
         productId: String(p.id),
-        name: p.name,
+        name: ex.name,
         sku: p.sku ?? "",
-        price: current.price,
+        price: ex.unitPrice,
         quantity: w.quantity,
         image: Array.isArray(p.images) ? p.images[0] : undefined,
+        certificate: ex.certificate,
+        certificatePrice: ex.certificatePrice,
+        engraving: ex.engraving,
+        engravingPrice: ex.engravingPrice,
+        ringSize: ex.ringSize,
       })
     }
 
-    const { data: st } = await supabase.from("settings").select("data").eq("id", 1).maybeSingle()
-    const settings = { ...DEFAULT_SETTINGS, ...((st?.data as object) ?? {}) }
     const subtotal = items.reduce((s, i) => s + i.price * i.quantity, 0)
     const shipping = calcShipping(subtotal, Number(settings.shippingCost), Number(settings.freeShippingMin))
     const orderNumber = `HSM-${Date.now().toString(36).toUpperCase()}${Math.floor(Math.random() * 90 + 10)}`
@@ -66,6 +83,7 @@ export async function POST(req: Request) {
         customer: {
           firstName: clean(c.firstName), lastName: clean(c.lastName), email: clean(c.email), phone: clean(c.phone),
           address: clean(c.address), city: clean(c.city), state: clean(c.state), zip: clean(c.zip), notes: clean(c.notes),
+          lang: body.lang === "en" ? "en" : "es",
         },
         items,
         subtotal,
@@ -73,13 +91,24 @@ export async function POST(req: Request) {
         total: subtotal + shipping,
         payment_method: payment,
       })
-      .select("id, order_number, total")
+      .select("*")
       .single()
     if (insErr) throw insErr
 
     // Inventario automático: descontar el stock de cada pieza del pedido
     await applyStock(supabase, items, -1)
     await supabase.from("orders").update({ stock_applied: true }).eq("id", data.id)
+
+    // El carrito ya no está "abandonado": se convirtió en pedido
+    if (body.cartSession) {
+      await supabase
+        .from("carts")
+        .update({ status: "convertido", order_number: data.order_number, updated_at: new Date().toISOString() })
+        .eq("session_id", String(body.cartSession).slice(0, 80))
+    }
+
+    // Correos automáticos (si fallan, el pedido igual queda guardado)
+    await sendNewOrderEmails(data).catch((e) => console.error("correo pedido:", e))
 
     return NextResponse.json({ orderNumber: data.order_number, total: data.total })
   } catch (err) {
@@ -98,6 +127,7 @@ async function applyStock(supabase: ReturnType<typeof getSupabaseAdmin>, items: 
     if (!p) continue
     const qty = Math.max(0, Number(p.stock_quantity ?? 0) + sign * it.quantity)
     await supabase.from("products").update({ stock_quantity: qty, in_stock: qty > 0 }).eq("id", it.productId)
+    if (sign === 1 && Number(p.stock_quantity ?? 0) <= 0 && qty > 0) await notifyRestock(supabase, it.productId)
   }
 }
 
@@ -138,7 +168,13 @@ export async function PUT(req: Request) {
 
     const { data, error } = await supabase.from("orders").update(update).eq("id", id).select().single()
     if (error) throw error
-    return NextResponse.json({ order: data })
+
+    // Avisar al cliente cuando cambia el estado de su pedido
+    let emailed = false
+    if (update.status && update.status !== before.status) {
+      emailed = await sendStatusEmail(data, update.status).catch(() => false)
+    }
+    return NextResponse.json({ order: data, emailed })
   } catch (err) {
     return fail(err)
   }

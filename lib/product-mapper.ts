@@ -42,6 +42,8 @@ export function rowToProduct(r: any): Product {
     videoUrl: r.video_url ?? "",
     nameEn: r.name_en ?? "",
     descriptionEn: r.description_en ?? "",
+    spinImages: Array.isArray(r.spin_images) ? r.spin_images.filter(Boolean) : [],
+    saleCampaign: r.sale_campaign ?? null,
     images,
     category: r.category ?? "anillos",
     material: r.material ?? "oro-18k",
@@ -93,6 +95,7 @@ export function productToRow(p: Partial<Product> & Record<string, any>) {
     video_url: p.videoUrl === undefined ? undefined : String(p.videoUrl).trim() || null,
     name_en: p.nameEn,
     description_en: p.descriptionEn,
+    spin_images: Array.isArray(p.spinImages) ? p.spinImages.filter(Boolean) : undefined,
   }
   Object.keys(row).forEach((k) => row[k] === undefined && delete row[k])
   return row

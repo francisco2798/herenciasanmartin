@@ -26,6 +26,17 @@ export interface StoreSettings {
   apptEnd: string
   apptSlotMinutes: number
   apptAddress: string
+  // Certificado de autenticidad: el precio de las joyas NO lo incluye; el cliente lo agrega por este valor
+  certificatePrice: number
+  // Grabado personalizado: valor por unidad, categorías donde se ofrece y máximo de letras
+  engravingPrice: number
+  engravingCategories: string[]
+  engravingMaxChars: number
+  // Garantía y devoluciones (texto corto para la ficha del producto + texto completo de /garantia)
+  warrantySummary: string
+  warrantySummaryEn: string
+  warrantyText: string
+  warrantyTextEn: string
 }
 
 export const DEFAULT_SETTINGS: StoreSettings = {
@@ -53,4 +64,42 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   apptEnd: "18:00",
   apptSlotMinutes: 60,
   apptAddress: "",
+  certificatePrice: 200000,
+  engravingPrice: 80000,
+  engravingCategories: ["anillos", "pulseras", "cadenas"],
+  engravingMaxChars: 20,
+  warrantySummary:
+    "Garantía de por vida en estructura y engastes y derecho de retracto en compras en línea. El certificado de autenticidad se adquiere aparte.",
+  warrantySummaryEn:
+    "Lifetime warranty on structure and settings and right of withdrawal on online purchases. The certificate of authenticity is purchased separately.",
+  warrantyText: `GARANTÍA
+• Todas nuestras joyas tienen garantía de por vida en la estructura y los engastes por defectos de fabricación.
+• La garantía no cubre golpes, rayones, pérdida de piedras por accidentes, desgaste normal del uso ni joyas modificadas o reparadas por terceros.
+• Los precios de las joyas no incluyen el certificado de autenticidad. Puedes agregarlo al comprar por un valor adicional; tiene un código único que se verifica en línea en la página "Verificar certificado".
+• Para hacer válida la garantía escríbenos por WhatsApp o correo con tu número de pedido o el código del certificado.
+
+CAMBIOS Y DEVOLUCIONES
+• En compras por la página tienes derecho de retracto: puedes devolver la joya dentro de los 5 días hábiles siguientes a la entrega, sin usar y en su empaque original con el certificado (Ley 1480 de 2011, Estatuto del Consumidor).
+• Te devolvemos el dinero por el mismo medio de pago dentro de los 30 días calendario siguientes.
+• Las piezas hechas a la medida o personalizadas no tienen derecho de retracto, pero sí garantía.
+• Los costos de envío de la devolución corren por cuenta del cliente, salvo que la joya llegue con un defecto.
+
+CUIDADOS
+• Guarda tu joya por separado, lejos de químicos, perfumes y cloro.
+• Limpia tu esmeralda con un paño suave y agua tibia; evita ultrasonido y vapor.`,
+  warrantyTextEn: `WARRANTY
+• All our jewelry has a lifetime warranty on structure and settings against manufacturing defects.
+• The warranty does not cover impacts, scratches, stones lost through accidents, normal wear, or jewelry modified or repaired by third parties.
+• Jewelry prices do not include the certificate of authenticity. You can add it at checkout for an additional fee; it has a unique code you can verify online on the "Verify certificate" page.
+• To claim the warranty, contact us by WhatsApp or email with your order number or certificate code.
+
+EXCHANGES AND RETURNS
+• For online purchases you have a right of withdrawal: you may return the piece within 5 business days after delivery, unused and in its original packaging with the certificate (Colombian Law 1480 of 2011).
+• We refund the money through the same payment method within 30 calendar days.
+• Made-to-measure or personalized pieces are not eligible for withdrawal, but they are covered by the warranty.
+• Return shipping is paid by the customer unless the piece arrives with a defect.
+
+CARE
+• Store your jewelry separately, away from chemicals, perfume and chlorine.
+• Clean your emerald with a soft cloth and warm water; avoid ultrasonic and steam cleaners.`,
 }

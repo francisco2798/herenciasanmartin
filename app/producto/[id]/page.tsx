@@ -6,7 +6,9 @@ import { WhatsAppButton } from "@/components/whatsapp-button"
 import { ImageGallery } from "@/components/product/image-gallery"
 import { ProductInfo } from "@/components/product/product-info"
 import { RelatedProducts } from "@/components/product/related-products"
-import { getProductById } from "@/lib/products-server"
+import { CompleteLook } from "@/components/product/complete-look"
+import { ProductReviews } from "@/components/product/reviews"
+import { getProductById, getProducts } from "@/lib/products-server"
 
 export const dynamic = "force-dynamic"
 
@@ -55,6 +57,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
   if (!product) {
     notFound()
   }
+  const allProducts = await getProducts()
 
   return (
     <main className="min-h-screen">
@@ -63,13 +66,17 @@ export default async function ProductPage({ params }: ProductPageProps) {
       <section className="pt-24 pb-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-            <ImageGallery images={product.images} productName={product.name} videoUrl={product.videoUrl} />
+            <ImageGallery images={product.images} productName={product.name} videoUrl={product.videoUrl} spinImages={product.spinImages} />
             <ProductInfo product={product} />
           </div>
         </div>
       </section>
 
-      <RelatedProducts currentProduct={product} />
+      <CompleteLook currentProduct={product} products={allProducts} />
+
+      <ProductReviews productId={product.id} />
+
+      <RelatedProducts currentProduct={product} products={allProducts} />
 
       <Footer />
       <WhatsAppButton productName={product.name} productSku={product.sku} productPrice={product.price} />

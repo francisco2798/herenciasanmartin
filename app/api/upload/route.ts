@@ -5,7 +5,7 @@ export const runtime = "nodejs"
 
 const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"]
 const MAX_BYTES = 8 * 1024 * 1024 // 8 MB (las fotos ya llegan comprimidas desde el navegador)
-const ALLOWED_FOLDERS = ["collections", "products", "settings", "banners"]
+const ALLOWED_FOLDERS = ["collections", "products", "settings", "banners", "blog"]
 
 // POST /api/upload  (FormData: file, folder?)
 export async function POST(req: Request) {

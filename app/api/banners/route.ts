@@ -13,6 +13,8 @@ const pick = (b: any) => {
   }
   if (b.position !== undefined) row.position = Number(b.position) || 0
   if (b.active !== undefined) row.active = Boolean(b.active)
+  // Fechas para programar el anuncio (vacías = siempre)
+  for (const k of ["starts_at", "ends_at"]) if (b[k] !== undefined) row[k] = b[k] ? new Date(b[k]).toISOString() : null
   return row
 }
 
@@ -24,7 +26,9 @@ export async function GET(req: Request) {
     if (!all) q = q.eq("active", true)
     const { data, error } = await q
     if (error) throw error
-    return NextResponse.json({ banners: data ?? [] })
+    const now = Date.now()
+    const live = (b: any) => (!b.starts_at || new Date(b.starts_at).getTime() <= now) && (!b.ends_at || new Date(b.ends_at).getTime() >= now)
+    return NextResponse.json({ banners: all ? data ?? [] : (data ?? []).filter(live) })
   } catch (err) {
     return fail(err)
   }

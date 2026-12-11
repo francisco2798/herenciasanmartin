@@ -203,3 +203,100 @@ create table if not exists public.appointments (
 );
 create index if not exists appointments_date_idx on public.appointments (date);
 alter table public.appointments enable row level security;
+
+-- =========================================================
+-- AVISOS DE STOCK, RESEÑAS, CARRITOS ABANDONADOS
+-- =========================================================
+create table if not exists public.stock_alerts (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  product_id text not null,
+  product_name text,
+  email text not null,
+  lang text,
+  notified_at timestamptz,
+  unique (product_id, email)
+);
+create index if not exists stock_alerts_product_idx on public.stock_alerts (product_id);
+alter table public.stock_alerts enable row level security;
+
+create table if not exists public.reviews (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  product_id text not null,
+  product_name text,
+  name text not null,
+  email text,
+  city text,
+  rating int not null check (rating between 1 and 5),
+  comment text not null,
+  photo_url text,
+  status text not null default 'pendiente',
+  reply text
+);
+create index if not exists reviews_product_idx on public.reviews (product_id, status);
+alter table public.reviews enable row level security;
+
+create table if not exists public.carts (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  session_id text not null unique,
+  name text,
+  email text,
+  phone text,
+  lang text,
+  items jsonb not null default '[]',
+  total numeric not null default 0,
+  status text not null default 'abierto',
+  order_number text,
+  reminded_at timestamptz
+);
+create index if not exists carts_status_idx on public.carts (status, updated_at);
+alter table public.carts enable row level security;
+
+-- =========================================================
+-- FOTOS 360°, BLOG, TEMPORADAS / CAMPAÑAS, FECHAS DEL CARRUSEL
+-- =========================================================
+alter table public.products add column if not exists spin_images text[] default '{}';
+alter table public.products add column if not exists sale_campaign text;
+
+alter table public.banners add column if not exists starts_at timestamptz;
+alter table public.banners add column if not exists ends_at timestamptz;
+
+create table if not exists public.posts (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  slug text not null unique,
+  title text not null,
+  title_en text,
+  excerpt text,
+  excerpt_en text,
+  content text not null default '',
+  content_en text,
+  cover text,
+  tags text[] default '{}',
+  published boolean not null default false,
+  published_at timestamptz
+);
+create index if not exists posts_published_idx on public.posts (published, published_at desc);
+alter table public.posts enable row level security;
+
+create table if not exists public.campaigns (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  name text not null,
+  starts_at timestamptz not null,
+  ends_at timestamptz not null,
+  discount_pct numeric not null default 0,
+  scope text not null default 'all',
+  scope_value text,
+  announcement text,
+  announcement_en text,
+  link text,
+  color text default 'primary',
+  applied_count int not null default 0
+);
+create index if not exists campaigns_dates_idx on public.campaigns (starts_at, ends_at);
+alter table public.campaigns enable row level security;

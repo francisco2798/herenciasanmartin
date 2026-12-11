@@ -7,14 +7,16 @@ import { Button } from "@/components/ui/button"
 import { useCart } from "@/lib/cart-context"
 import { useLocalized, useMoney, useT } from "@/lib/preferences"
 import type { CartItem as CartItemType } from "@/lib/types"
+import { RING_SIZES, needsRingSize } from "@/lib/ring-sizes"
 
 interface CartItemProps {
   item: CartItemType
 }
 
 export function CartItem({ item }: CartItemProps) {
-  const { updateQuantity, removeItem } = useCart()
+  const { updateQuantity, removeItem, setCertificate, setItemOptions, certificatePrice, engravingPrice, canEngrave, engravingMaxChars, lineTotal } = useCart()
   const { product, quantity } = item
+  const isRing = needsRingSize(product.category)
   const money = useMoney()
   const loc = useLocalized()
   const t = useT()
@@ -45,6 +47,40 @@ export function CartItem({ item }: CartItemProps) {
             <p className="text-sm text-muted-foreground mt-1 font-[family-name:var(--font-montserrat)]">
               SKU: {product.sku}
             </p>
+            {certificatePrice > 0 && (
+              <label className="mt-2 flex items-center gap-2 text-sm cursor-pointer font-[family-name:var(--font-montserrat)]">
+                <input
+                  type="checkbox"
+                  checked={!!item.certificate}
+                  onChange={(e) => setCertificate(product.id, e.target.checked)}
+                  className="h-4 w-4 accent-[var(--primary)]"
+                />
+                <span>{t("certfee.cartLabel", { amount: money(certificatePrice) })}</span>
+              </label>
+            )}
+            {isRing && (
+              <div className="mt-2 flex items-center gap-2 text-sm font-[family-name:var(--font-montserrat)]">
+                <span className={item.ringSize ? "" : "text-destructive font-semibold"}>{t("ring.label")}:</span>
+                <select
+                  value={item.ringSize ?? ""}
+                  onChange={(e) => setItemOptions(product.id, { ringSize: e.target.value })}
+                  className={`h-8 rounded border bg-background px-2 ${item.ringSize ? "border-border" : "border-destructive"}`}
+                >
+                  <option value="">{t("ring.choose")}</option>
+                  {RING_SIZES.map((r) => <option key={r.us} value={r.us}>{r.us}</option>)}
+                </select>
+              </div>
+            )}
+            {canEngrave(product.category) && (
+              <div className="mt-2 text-sm font-[family-name:var(--font-montserrat)]">
+                <input
+                  value={item.engraving ?? ""}
+                  onChange={(e) => setItemOptions(product.id, { engraving: e.target.value.slice(0, engravingMaxChars) })}
+                  placeholder={t("engrave.cartPh", { amount: money(engravingPrice) })}
+                  className="h-8 w-full max-w-xs rounded border border-border bg-background px-2 italic"
+                />
+              </div>
+            )}
           </div>
 
           <Button
@@ -84,11 +120,11 @@ export function CartItem({ item }: CartItemProps) {
           {/* Price */}
           <div className="text-right">
             <p className="font-semibold text-foreground font-[family-name:var(--font-montserrat)]">
-              {money(product.price * quantity)}
+              {money(lineTotal(item))}
             </p>
             {quantity > 1 && (
               <p className="text-xs text-muted-foreground font-[family-name:var(--font-montserrat)]">
-                {money(product.price)} {t("cart.each")}
+                {money(lineTotal(item) / quantity)} {t("cart.each")}
               </p>
             )}
           </div>

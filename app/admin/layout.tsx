@@ -4,7 +4,7 @@ import type React from "react"
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { LayoutDashboard, Package, FolderOpen, Settings, ArrowLeft, Menu, FileText, LogOut, ShoppingBag, MessageSquareQuote, GalleryHorizontal, Heart, CalendarDays, Mail, BarChart3 } from "lucide-react"
+import { LayoutDashboard, Package, FolderOpen, Settings, ArrowLeft, Menu, FileText, LogOut, ShoppingBag, MessageSquareQuote, GalleryHorizontal, Heart, CalendarDays, Mail, BarChart3, ShoppingCart, Star, BellRing, DatabaseBackup, Newspaper, CalendarRange } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { useEffect, useState } from "react"
@@ -14,13 +14,19 @@ const navigation = [
   { name: "Productos", href: "/admin/productos", icon: Package },
   { name: "Colecciones", href: "/admin/colecciones", icon: FolderOpen },
   { name: "Pedidos", href: "/admin/pedidos", icon: ShoppingBag },
+  { name: "Carritos", href: "/admin/carritos", icon: ShoppingCart },
   { name: "Cotizaciones", href: "/admin/cotizaciones", icon: MessageSquareQuote },
   { name: "Citas", href: "/admin/citas", icon: CalendarDays },
   { name: "Reportes", href: "/admin/reportes", icon: BarChart3 },
+  { name: "Calendario", href: "/admin/calendario", icon: CalendarRange },
   { name: "Carrusel", href: "/admin/carrusel", icon: GalleryHorizontal },
+  { name: "Blog", href: "/admin/blog", icon: Newspaper },
+  { name: "Reseñas", href: "/admin/resenas", icon: Star },
+  { name: "Avisos de stock", href: "/admin/avisos", icon: BellRing },
   { name: "Me gusta", href: "/admin/me-gusta", icon: Heart },
   { name: "Suscriptores", href: "/admin/suscriptores", icon: Mail },
   { name: "Generador", href: "/admin/generador", icon: FileText },
+  { name: "Respaldos", href: "/admin/respaldos", icon: DatabaseBackup },
   { name: "Configuración", href: "/admin/configuracion", icon: Settings },
 ]
 
@@ -55,7 +61,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             key={item.name}
             href={item.href}
             onClick={() => setSidebarOpen(false)}
-            className={`flex items-center gap-3 px-4 py-3 text-sm rounded-lg transition-colors font-[family-name:var(--font-montserrat)] ${
+            className={`flex items-center gap-3 px-4 py-2.5 text-sm rounded-lg transition-colors font-[family-name:var(--font-montserrat)] ${
               isActive
                 ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:bg-secondary hover:text-foreground"
@@ -72,7 +78,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <div className="min-h-screen bg-secondary/30">
       {/* Desktop Sidebar */}
-      <aside className="fixed left-0 top-0 bottom-0 w-64 bg-card border-r border-border hidden lg:block">
+      <aside className="fixed left-0 top-0 bottom-0 w-64 bg-card border-r border-border hidden lg:block overflow-y-auto pb-6">
         <div className="p-6">
           <Link href="/" className="flex items-center gap-2 text-primary hover:opacity-80 transition-opacity mb-2">
             <ArrowLeft className="h-4 w-4" />
@@ -112,7 +118,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <Menu className="h-6 w-6" />
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="w-64 p-0">
+          <SheetContent side="left" className="w-64 p-0 overflow-y-auto">
             <SheetTitle className="sr-only">Menú de administración</SheetTitle>
             <div className="p-6">
               <Link href="/" className="flex items-center gap-2 text-primary hover:opacity-80 transition-opacity mb-4">

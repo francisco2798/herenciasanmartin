@@ -22,8 +22,16 @@ type Draft = {
   button_text: string
   link: string
   active: boolean
+  starts_at: string
+  ends_at: string
 }
-const EMPTY: Draft = { image: "", title: "", subtitle: "", button_text: "", link: "", active: true }
+const EMPTY: Draft = { image: "", title: "", subtitle: "", button_text: "", link: "", active: true, starts_at: "", ends_at: "" }
+const toLocal = (iso?: string | null) => {
+  if (!iso) return ""
+  const d = new Date(iso)
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+}
+const dateLabel = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("es-CO", { day: "numeric", month: "short" }) : "")
 
 export default function AdminCarruselPage() {
   const [banners, setBanners] = useState<Banner[]>([])
@@ -52,6 +60,7 @@ export default function AdminCarruselPage() {
     setDraft({
       id: b.id, image: b.image, file_path: b.file_path, title: b.title ?? "", subtitle: b.subtitle ?? "",
       button_text: b.button_text ?? "", link: b.link ?? "", active: b.active,
+      starts_at: toLocal(b.starts_at), ends_at: toLocal(b.ends_at),
     })
     setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth" }), 50)
   }
@@ -78,7 +87,11 @@ export default function AdminCarruselPage() {
     const res = await fetch("/api/banners", {
       method: draft.id ? "PUT" : "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(draft),
+      body: JSON.stringify({
+        ...draft,
+        starts_at: draft.starts_at ? new Date(draft.starts_at).toISOString() : null,
+        ends_at: draft.ends_at ? new Date(draft.ends_at).toISOString() : null,
+      }),
     })
     const j = await res.json()
     setSaving(false)
@@ -160,6 +173,7 @@ export default function AdminCarruselPage() {
                   <p className="text-sm text-muted-foreground truncate">{b.subtitle}</p>
                   <p className="text-xs text-muted-foreground mt-1">
                     {i + 1}° · {b.active ? "Visible" : "Oculto"}{b.link ? ` · enlace: ${b.link}` : ""}
+                    {(b.starts_at || b.ends_at) && ` · 📅 ${b.starts_at ? dateLabel(b.starts_at) : "ya"} → ${b.ends_at ? dateLabel(b.ends_at) : "sin fin"}`}
                   </p>
                 </div>
                 <div className="flex gap-1">
@@ -235,6 +249,17 @@ export default function AdminCarruselPage() {
                 <p className={`text-xs text-muted-foreground ${font}`}>
                   Enlaces útiles: <code>/catalogo</code>, <code>/catalogo?collection=TOPOS</code>, <code>/cotizacion</code>, o la dirección de un producto.
                 </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className={font}>Mostrar desde (opcional)</Label>
+                    <Input type="datetime-local" value={draft.starts_at} onChange={(e) => setDraft({ ...draft, starts_at: e.target.value })} className={font} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className={font}>Mostrar hasta (opcional)</Label>
+                    <Input type="datetime-local" value={draft.ends_at} onChange={(e) => setDraft({ ...draft, ends_at: e.target.value })} className={font} />
+                  </div>
+                </div>
+                <p className={`text-xs text-muted-foreground -mt-2 ${font}`}>Así programas anuncios de temporada: aparecen y desaparecen solos en esas fechas.</p>
                 <div className="flex items-center gap-3">
                   <Switch checked={draft.active} onCheckedChange={(v) => setDraft({ ...draft, active: v })} />
                   <Label className={font}>Visible en la página</Label>

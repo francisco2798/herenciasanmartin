@@ -2,12 +2,14 @@
 
 import Image from "next/image"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { ShieldCheck, ShoppingBag } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { useCart } from "@/lib/cart-context"
 import { useLocalized, useMoney, useT } from "@/lib/preferences"
 import type { Product } from "@/lib/types"
+import { CardShortlistButtons } from "@/components/product/shortlist-buttons"
 
 interface ProductCardProps {
   product: Product
@@ -15,6 +17,7 @@ interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
   const { addItem } = useCart()
+  const router = useRouter()
   const t = useT()
   const money = useMoney()
   const loc = useLocalized()
@@ -64,6 +67,7 @@ export function ProductCard({ product }: ProductCardProps) {
               <ShieldCheck className="h-4 w-4" />
             </span>
           )}
+          <CardShortlistButtons productId={product.id} />
         </div>
       </Link>
 
@@ -92,6 +96,9 @@ export function ProductCard({ product }: ProductCardProps) {
                 {money(product.compareAtPrice!)}
               </span>
             )}
+            <span className="basis-full text-[11px] text-muted-foreground font-[family-name:var(--font-montserrat)]">
+              {t("certfee.short")}
+            </span>
           </div>
 
           <Button
@@ -99,7 +106,8 @@ export function ProductCard({ product }: ProductCardProps) {
             size="icon"
             className="h-9 w-9 bg-transparent shrink-0"
             disabled={!product.inStock}
-            onClick={() => addItem(product)}
+            // Los anillos necesitan talla: se elige en la página del producto
+            onClick={() => (product.category === "anillos" ? router.push(`/producto/${product.id}`) : addItem(product))}
             aria-label={t("product.addToCart")}
             title={t("product.addToCart")}
           >

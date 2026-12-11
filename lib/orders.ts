@@ -33,6 +33,12 @@ export interface OrderItem {
   price: number
   quantity: number
   image?: string
+  /** Lleva certificado de autenticidad: price ya incluye certificatePrice */
+  certificate?: boolean
+  certificatePrice?: number
+  engraving?: string
+  engravingPrice?: number
+  ringSize?: string
 }
 
 export interface Order {
@@ -86,4 +92,6 @@ export interface Banner {
   link?: string | null
   position: number
   active: boolean
+  starts_at?: string | null
+  ends_at?: string | null
 }

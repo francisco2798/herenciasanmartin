@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { getSupabaseAdmin } from "@/lib/supabase-admin"
 import { rowToProduct, productToRow, storagePathFromUrl, newCertificateCode } from "@/lib/product-mapper"
+import { notifyRestock } from "@/lib/restock"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -71,7 +72,7 @@ export async function PUT(req: Request) {
 
     const supabase = getSupabaseAdmin()
     // Imágenes que se quitaron en la edición -> borrarlas del storage
-    const { data: before } = await supabase.from("products").select("images").eq("id", body.id).maybeSingle()
+    const { data: before } = await supabase.from("products").select("images, in_stock, stock_quantity").eq("id", body.id).maybeSingle()
 
     const { data, error } = await supabase
       .from("products")
@@ -87,6 +88,10 @@ export async function PUT(req: Request) {
     const removed = ((before?.images as string[]) ?? []).filter((u) => !(body.images ?? []).includes(u))
     const paths = removed.map(storagePathFromUrl).filter(Boolean) as string[]
     if (paths.length) await supabase.storage.from("images").remove(paths)
+
+    // Si la pieza estaba agotada y ahora tiene stock, avisar a quienes pidieron "Avísame"
+    const wasOut = !before?.in_stock || Number(before?.stock_quantity ?? 0) <= 0
+    if (wasOut && data.in_stock && Number(data.stock_quantity ?? 0) > 0) await notifyRestock(supabase, String(data.id))
 
     return NextResponse.json({ product: rowToProduct(data) })
   } catch (err: any) {

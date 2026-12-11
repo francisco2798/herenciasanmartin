@@ -44,6 +44,7 @@ export default function AdminPedidosPage() {
     const j = await res.json()
     if (!res.ok) return alert(j.error)
     setOrders((prev) => prev.map((o) => (o.id === id ? j.order : o)))
+    if (patch.status) setError(j.emailed ? "✓ Estado actualizado y se le avisó al cliente por correo." : "")
   }
 
   const remove = async (o: Order) => {
@@ -129,7 +130,7 @@ export default function AdminPedidosPage() {
         className={`max-w-md mb-6 ${font}`}
       />
 
-      {error && <p className={`text-sm text-destructive mb-4 ${font}`}>{error}</p>}
+      {error && <p className={`text-sm ${error.startsWith("✓") ? "text-primary" : "text-destructive"} mb-4 ${font}`}>{error}</p>}
       {loading ? (
         <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
       ) : shown.length === 0 ? (

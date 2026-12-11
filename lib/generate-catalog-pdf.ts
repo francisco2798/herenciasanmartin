@@ -375,7 +375,7 @@ export async function generateCatalogPDF(companyInfo: CompanyInfo, products: Cat
   doc.text("Joyería fina con esmeraldas colombianas", W / 2, y, { align: "center" })
   font(F.sans, "normal", 7)
   ink(C.cream)
-  doc.text("Precios sujetos a cambio sin previo aviso · Cada pieza incluye certificado de autenticidad", W / 2, H - 22, { align: "center" })
+  doc.text("Precios sujetos a cambio sin previo aviso · Precios sin certificado de autenticidad (se adquiere aparte)", W / 2, H - 22, { align: "center" })
 
   // ================= PIE Y NUMERACIÓN =================
   const total = doc.getNumberOfPages()

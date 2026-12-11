@@ -4,7 +4,9 @@ import Link from "next/link"
 import Image from "next/image";
 
 import { useState } from "react"
-import { CalendarDays, Menu, ShoppingBag } from "lucide-react"
+import { CalendarDays, Heart, Menu, ShoppingBag } from "lucide-react"
+import { useShortlists } from "@/lib/shortlists"
+import { AnnouncementBar } from "@/components/announcement-bar"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { useCart } from "@/lib/cart-context"
@@ -17,6 +19,8 @@ const navigation = [
   { key: "nav.home", href: "/" },
   { key: "nav.catalog", href: "/catalogo" },
   { key: "nav.collections", href: "/colecciones" },
+  { key: "nav.guide", href: "/guia-esmeralda" },
+  { key: "nav.blog", href: "/blog" },
   { key: "nav.about", href: "/nosotros" },
   { key: "nav.contact", href: "/contacto" },
 ]
@@ -24,10 +28,12 @@ const navigation = [
 export function Header() {
   const [isOpen, setIsOpen] = useState(false)
   const { totalItems } = useCart()
+  const { favorites } = useShortlists()
   const t = useT()
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">
+      <AnnouncementBar />
       <nav className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-20 items-center justify-between">
           {/* Logo */}
@@ -74,6 +80,17 @@ export function Header() {
             <div className="hidden sm:block">
               <PrefsSwitcher />
             </div>
+
+            <Link href="/favoritos" title={t("fav.title")}>
+              <Button variant="ghost" size="icon" className="relative" aria-label={t("fav.title")}>
+                <Heart className="h-5 w-5" />
+                {favorites.length > 0 && (
+                  <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center font-[family-name:var(--font-montserrat)]">
+                    {favorites.length}
+                  </span>
+                )}
+              </Button>
+            </Link>
 
             <Link href="/carrito">
               <Button variant="ghost" size="icon" className="relative">

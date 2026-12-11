@@ -33,6 +33,9 @@ export function Footer() {
               {[
                 ["nav.catalog", "/catalogo"],
                 ["nav.collections", "/colecciones"],
+                ["nav.guide", "/guia-esmeralda"],
+                ["nav.blog", "/blog"],
+                ["nav.ringSizes", "/guia-tallas"],
                 ["nav.about", "/nosotros"],
                 ["nav.contact", "/contacto"],
               ].map(([key, href]) => (
@@ -62,6 +65,11 @@ export function Footer() {
               <li>
                 <Link href="/verificar" className="text-sm text-background/70 hover:text-background transition-colors">
                   {t("nav.verify")}
+                </Link>
+              </li>
+              <li>
+                <Link href="/garantia" className="text-sm text-background/70 hover:text-background transition-colors">
+                  {t("nav.warranty")}
                 </Link>
               </li>
             </ul>

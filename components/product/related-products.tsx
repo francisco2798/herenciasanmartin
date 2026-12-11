@@ -2,17 +2,21 @@ import { ProductCard } from "@/components/product-card"
 import { getProducts } from "@/lib/products-server"
 import type { Product } from "@/lib/types"
 import { T } from "@/lib/preferences"
+import { pickLook } from "@/components/product/complete-look"
 
 interface RelatedProductsProps {
   currentProduct: Product
 }
 
-export async function RelatedProducts({ currentProduct }: RelatedProductsProps) {
-  const products = await getProducts()
+export async function RelatedProducts({ currentProduct, products: given }: RelatedProductsProps & { products?: Product[] }) {
+  const products = given ?? (await getProducts())
+  // No repetir las piezas que ya salen en "Completa el look"
+  const inLook = new Set(pickLook(currentProduct, products).map((p) => p.id))
   const relatedProducts = products
     .filter(
       (p) =>
         p.id !== currentProduct.id &&
+        !inLook.has(p.id) &&
         (p.category === currentProduct.category || p.collection === currentProduct.collection),
     )
     .slice(0, 4)

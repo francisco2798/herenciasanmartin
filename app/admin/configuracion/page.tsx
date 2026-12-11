@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { DEFAULT_SETTINGS, type StoreSettings } from "@/lib/settings"
 import { SOCIAL_NETWORKS } from "@/lib/social"
+import { categoryLabels } from "@/lib/data"
 
 const font = "font-[family-name:var(--font-montserrat)]"
 
@@ -76,6 +77,8 @@ export default function AdminConfiguracionPage() {
           <TabsTrigger value="redes" className={font}>Redes sociales</TabsTrigger>
           <TabsTrigger value="moneda" className={font}>Moneda</TabsTrigger>
           <TabsTrigger value="citas" className={font}>Citas</TabsTrigger>
+          <TabsTrigger value="certificado" className={font}>Certificado y grabado</TabsTrigger>
+          <TabsTrigger value="garantia" className={font}>Garantía</TabsTrigger>
         </TabsList>
 
         <TabsContent value="general">
@@ -249,6 +252,102 @@ export default function AdminConfiguracionPage() {
                 <Label htmlFor="apptAddress" className={font}>Dirección del showroom para citas presenciales</Label>
                 <Input id="apptAddress" placeholder="Vacío = usa la dirección de Contacto" {...text("apptAddress")} />
               </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+        <TabsContent value="certificado">
+          <Card>
+            <CardHeader>
+              <CardTitle>Precio del certificado de autenticidad</CardTitle>
+              <CardDescription className={font}>
+                Los precios de las joyas son SIN certificado. En cada producto y en el carrito el cliente puede agregar el
+                certificado por este valor (se cobra por cada unidad). Si pones 0, no se muestra la opción.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2 max-w-md">
+              <Label htmlFor="certificatePrice" className={font}>Valor del certificado (COP)</Label>
+              <Input id="certificatePrice" type="number" min="0" step="1000" {...text("certificatePrice")} />
+              <p className={`text-xs text-muted-foreground ${font}`}>
+                Ejemplo: una joya de $2.000.000 con certificado queda en ${(2000000 + (Number(s.certificatePrice) || 0)).toLocaleString("es-CO")}.
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="mt-6">
+            <CardHeader>
+              <CardTitle>Grabado personalizado</CardTitle>
+              <CardDescription className={font}>
+                El cliente escribe un texto (nombres, una fecha, iniciales) y se cobra este valor por cada unidad. Si pones 0, no se ofrece.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl">
+                <div className="space-y-2">
+                  <Label htmlFor="engravingPrice" className={font}>Valor del grabado (COP)</Label>
+                  <Input id="engravingPrice" type="number" min="0" step="1000" {...text("engravingPrice")} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="engravingMaxChars" className={font}>Máximo de letras</Label>
+                  <Input id="engravingMaxChars" type="number" min="1" max="60" {...text("engravingMaxChars")} />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label className={font}>¿En qué tipo de joyas se ofrece?</Label>
+                <div className="flex flex-wrap gap-2">
+                  {Object.entries(categoryLabels).map(([key, label]) => {
+                    const on = (s.engravingCategories ?? []).includes(key)
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() =>
+                          set("engravingCategories", on ? s.engravingCategories.filter((c) => c !== key) : [...(s.engravingCategories ?? []), key])
+                        }
+                        className={`h-9 px-3 rounded-md border text-sm ${font} ${on ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}
+                      >
+                        {label}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="garantia">
+          <Card>
+            <CardHeader>
+              <CardTitle>Garantía y devoluciones</CardTitle>
+              <CardDescription className={font}>
+                El texto corto aparece en cada producto; el texto completo se muestra en la página “Garantía y devoluciones”.
+                Revísalo y ajústalo a las condiciones reales de tu negocio.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="warrantySummary" className={font}>Texto corto (español)</Label>
+                  <Textarea id="warrantySummary" rows={3} {...text("warrantySummary")} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="warrantySummaryEn" className={font}>Texto corto (inglés)</Label>
+                  <Textarea id="warrantySummaryEn" rows={3} {...text("warrantySummaryEn")} />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="warrantyText" className={font}>Política completa (español)</Label>
+                  <Textarea id="warrantyText" rows={18} {...text("warrantyText")} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="warrantyTextEn" className={font}>Política completa (inglés)</Label>
+                  <Textarea id="warrantyTextEn" rows={18} {...text("warrantyTextEn")} />
+                </div>
+              </div>
+              <p className={`text-xs text-muted-foreground ${font}`}>
+                Consejo: escribe los títulos en MAYÚSCULAS en su propia línea y empieza cada punto con “•”. Así se verán como secciones en la página.
+              </p>
             </CardContent>
           </Card>
         </TabsContent>

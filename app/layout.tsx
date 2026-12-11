@@ -4,6 +4,8 @@ import localFont from "next/font/local"
 import { Analytics } from "@vercel/analytics/next"
 import { CartProvider } from "@/lib/cart-context"
 import { PreferencesProvider } from "@/lib/preferences"
+import { ShortlistsProvider } from "@/lib/shortlists"
+import { CompareBar } from "@/components/compare-bar"
 import "./globals.css"
 
 // Fuentes incluidas en el proyecto (app/fonts) para no depender de Google Fonts al publicar
@@ -65,7 +67,12 @@ export default function RootLayout({
     <html lang="es">
       <body className={`${cormorant.variable} ${montserrat.variable} font-serif antialiased`}>
         <PreferencesProvider>
-          <CartProvider>{children}</CartProvider>
+          <ShortlistsProvider>
+            <CartProvider>
+              {children}
+              <CompareBar />
+            </CartProvider>
+          </ShortlistsProvider>
           </PreferencesProvider>
         <Analytics />
       </body>

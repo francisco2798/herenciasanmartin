@@ -4,7 +4,7 @@ import type React from "react"
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { ArrowLeft, Film, Gem, Languages, Loader2, Printer, RefreshCw, ShieldCheck, Tag, Upload, X } from "lucide-react"
+import { ArrowLeft, Film, Rotate3d, Gem, Languages, Loader2, Printer, RefreshCw, ShieldCheck, Tag, Upload, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -52,6 +52,7 @@ type FormState = {
   videoUrl: string
   nameEn: string
   descriptionEn: string
+  spinImages: string[]
 }
 
 // ISO → valor para <input type="datetime-local"> en hora local
@@ -94,6 +95,7 @@ const EMPTY: FormState = {
   videoUrl: "",
   nameEn: "",
   descriptionEn: "",
+  spinImages: [],
 }
 
 const ORIGINS = ["Muzo", "Chivor", "Coscuez", "Gachalá", "La Pita", "Peñas Blancas", "Otra (Colombia)"]
@@ -141,6 +143,7 @@ export function ProductEditor({ product }: { product?: Product }) {
           gemDimensions: product.gemDimensions ?? "",
           certificateCode: product.certificateCode ?? "",
           videoUrl: product.videoUrl ?? "",
+          spinImages: product.spinImages ?? [],
           nameEn: product.nameEn ?? "",
           descriptionEn: product.descriptionEn ?? "",
         }
@@ -201,6 +204,28 @@ export function ProductEditor({ product }: { product?: Product }) {
       setError(err.message)
     } finally {
       if (videoInput.current) videoInput.current.value = ""
+    }
+  }
+
+  // Fotos 360°: se suben en orden (girando la pieza) y se muestran como una vista que se arrastra
+  const spinInput = useRef<HTMLInputElement>(null)
+  const [spinUploading, setSpinUploading] = useState("")
+  const handleSpin = async (files: FileList | null) => {
+    if (!files?.length) return
+    setError("")
+    const list = Array.from(files).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+    try {
+      const urls: string[] = []
+      for (let i = 0; i < list.length; i++) {
+        setSpinUploading(`Subiendo ${i + 1} de ${list.length}…`)
+        urls.push((await uploadToServer(list[i], "products")).url)
+      }
+      setForm((f) => ({ ...f, spinImages: [...f.spinImages, ...urls] }))
+    } catch (err: any) {
+      setError(err.message)
+    } finally {
+      setSpinUploading("")
+      if (spinInput.current) spinInput.current.value = ""
     }
   }
 
@@ -400,6 +425,39 @@ export function ProductEditor({ product }: { product?: Product }) {
                     hidden
                     onChange={(e) => handleFiles(e.target.files)}
                   />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Vista 360° */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Rotate3d className="h-5 w-5 text-primary" /> Vista 360°</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className={`text-xs text-muted-foreground ${font}`}>
+                  Toma entre 12 y 36 fotos girando la joya poco a poco (mismo fondo, misma distancia, misma luz) y súbelas todas juntas.
+                  Se ordenan por nombre de archivo (foto1, foto2…). El cliente podrá arrastrar para girarla. Déjalo vacío si no la quieres.
+                </p>
+                {form.spinImages.length > 0 && (
+                  <div className="flex gap-1.5 overflow-x-auto pb-1">
+                    {form.spinImages.map((src, i) => (
+                      <img key={src + i} src={src} alt={`360 ${i + 1}`} className="h-14 w-14 shrink-0 rounded object-cover border border-border" />
+                    ))}
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="button" variant="outline" disabled={!!spinUploading} onClick={() => spinInput.current?.click()} className={`gap-2 bg-transparent ${font}`}>
+                    {spinUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                    {spinUploading || (form.spinImages.length ? "Agregar más fotos" : "Subir fotos 360°")}
+                  </Button>
+                  {form.spinImages.length > 0 && (
+                    <>
+                      <span className={`text-sm text-muted-foreground ${font}`}>{form.spinImages.length} fotos</span>
+                      <Button type="button" variant="ghost" size="sm" onClick={() => set("spinImages", [])} className={`text-destructive ${font}`}>Quitar todas</Button>
+                    </>
+                  )}
+                  <input ref={spinInput} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => handleSpin(e.target.files)} />
                 </div>
               </CardContent>
             </Card>

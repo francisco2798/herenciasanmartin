@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import { verifySessionToken, SESSION_COOKIE } from "@/lib/auth"
 
 // Rutas API que solo puede usar el administrador
-const ADMIN_API = ["/api/upload", "/api/delete-image", "/api/check-file", "/api/quotes", "/api/likes/stats", "/api/subscribers"]
+const ADMIN_API = ["/api/upload", "/api/delete-image", "/api/check-file", "/api/quotes", "/api/likes/stats", "/api/subscribers", "/api/backup"]
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
@@ -25,10 +25,16 @@ export async function proxy(req: NextRequest) {
   // Citas: el público puede agendar (POST) y ver horarios libres; ver/editar/borrar es del admin
   const isApptAdmin =
     pathname.startsWith("/api/appointments") && !pathname.startsWith("/api/appointments/availability") && req.method !== "POST"
+  // Avisos de stock, carritos y reseñas: el público solo crea (POST); el resto es del admin
+  const isPublicPostOnly =
+    (pathname.startsWith("/api/stock-alerts") || pathname.startsWith("/api/carts")) && req.method !== "POST"
+  const isReviewsAdmin = pathname.startsWith("/api/reviews") && (req.method === "PUT" || req.method === "DELETE")
+  // Blog y campañas: lectura pública, cambios solo admin
+  const isContentWrite = (pathname.startsWith("/api/posts") || pathname.startsWith("/api/campaigns")) && isWrite
   // Carrusel: lectura pública, cambios solo admin
   const isBannersWrite = pathname.startsWith("/api/banners") && isWrite
   const isProtectedWrite = (pathname.startsWith("/api/products") || pathname.startsWith("/api/settings") || pathname.startsWith("/api/collections")) && isWrite
-  if ((isAdminApi || isProtectedWrite || isOrdersAdmin || isBannersWrite || isApptAdmin) && !ok) {
+  if ((isAdminApi || isProtectedWrite || isOrdersAdmin || isBannersWrite || isApptAdmin || isPublicPostOnly || isReviewsAdmin || isContentWrite) && !ok) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 })
   }
 
@@ -36,5 +42,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/api/products/:path*", "/api/settings/:path*", "/api/collections/:path*", "/api/upload/:path*", "/api/delete-image/:path*", "/api/check-file/:path*", "/api/orders/:path*", "/api/quotes/:path*", "/api/banners/:path*", "/api/likes/:path*", "/api/subscribers/:path*", "/api/appointments/:path*"],
+  matcher: ["/admin/:path*", "/api/products/:path*", "/api/settings/:path*", "/api/collections/:path*", "/api/upload/:path*", "/api/delete-image/:path*", "/api/check-file/:path*", "/api/orders/:path*", "/api/quotes/:path*", "/api/banners/:path*", "/api/likes/:path*", "/api/subscribers/:path*", "/api/appointments/:path*", "/api/stock-alerts/:path*", "/api/carts/:path*", "/api/reviews/:path*", "/api/backup/:path*", "/api/posts/:path*", "/api/campaigns/:path*"],
 }

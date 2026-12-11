@@ -21,7 +21,11 @@ export default async function HomePage() {
       .eq("active", true)
       .order("position")
       .order("created_at")
-    slides = (data ?? []).map((b: any) => ({
+    const now = Date.now()
+    slides = (data ?? [])
+      // Anuncios programados: solo los que están dentro de sus fechas
+      .filter((b: any) => (!b.starts_at || new Date(b.starts_at).getTime() <= now) && (!b.ends_at || new Date(b.ends_at).getTime() >= now))
+      .map((b: any) => ({
       src: b.image,
       title: b.title ?? "",
       description: b.subtitle ?? "",

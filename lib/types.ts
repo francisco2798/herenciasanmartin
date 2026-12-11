@@ -42,6 +42,10 @@ export interface Product {
   // Versión en inglés
   nameEn?: string
   descriptionEn?: string
+  // Fotos para la vista 360° (en orden, girando alrededor de la pieza)
+  spinImages?: string[]
+  // Campaña de temporada que puso la oferta (si aplica)
+  saleCampaign?: string | null
 }
 
 // types/collection.ts
@@ -58,6 +62,12 @@ export interface Collection {
 export interface CartItem {
   product: Product
   quantity: number
+  /** El cliente pidió certificado de autenticidad (se cobra aparte por cada unidad) */
+  certificate?: boolean
+  /** Texto a grabar (vacío = sin grabado); se cobra aparte por cada unidad */
+  engraving?: string
+  /** Talla de anillo elegida */
+  ringSize?: string
 }
 
 export interface QuoteRequest {
