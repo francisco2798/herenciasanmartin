@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Mail, Phone, MapPin } from "lucide-react"
+import { Mail, Phone, MapPin, Lock } from "lucide-react"
 import { SocialLinks } from "@/components/social-links"
 import { useStoreSettings } from "@/lib/use-store-settings"
 import { useT } from "@/lib/preferences"
@@ -99,6 +99,14 @@ export function Footer() {
               </Link>
               <Link href="/terminos" className="hover:text-background transition-colors">
                 {t("footer.terms")}
+              </Link>
+              <Link
+                href="/login"
+                aria-label="Administración"
+                title="Administración"
+                className="inline-flex items-center justify-center h-8 w-8 rounded-full border border-background/30 hover:text-background hover:border-background transition-colors"
+              >
+                <Lock className="h-4 w-4" />
               </Link>
             </div>
           </div>
