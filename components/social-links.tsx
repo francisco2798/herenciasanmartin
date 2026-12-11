@@ -2,6 +2,8 @@
 
 import type React from "react"
 
+import { Share2 } from "lucide-react"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { useStoreSettings } from "@/lib/use-store-settings"
 import { SOCIAL_NETWORKS, socialUrl } from "@/lib/social"
 
@@ -67,5 +69,46 @@ export function SocialLinks({ className = "", iconClassName = "h-[18px] w-[18px]
         </a>
       ))}
     </div>
+  )
+}
+
+/**
+ * Un solo botón en la barra superior que despliega todas las redes sociales.
+ * Así caben aunque estén configuradas las 7 redes.
+ */
+export function SocialMenu({ className = "", label = "Redes sociales" }: { className?: string; label?: string }) {
+  const settings = useStoreSettings() as Record<string, any>
+  const links = SOCIAL_NETWORKS.map((n) => ({ ...n, url: socialUrl(n.key, settings[n.key]) })).filter((n) => n.url)
+  if (!links.length) return null
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={label}
+          title={label}
+          className={`inline-flex h-9 w-9 items-center justify-center rounded-md text-foreground hover:bg-accent hover:text-accent-foreground transition-colors ${className}`}
+        >
+          <Share2 className="h-5 w-5" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-56 p-2">
+        <p className="px-2 pb-2 pt-1 text-xs tracking-widest text-muted-foreground font-[family-name:var(--font-montserrat)]">{label.toUpperCase()}</p>
+        {links.map((n) => (
+          <a
+            key={n.key}
+            href={n.url!}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-3 rounded-md px-2 py-2 text-sm hover:bg-secondary hover:text-primary transition-colors font-[family-name:var(--font-montserrat)]"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4" aria-hidden="true">
+              {ICONS[n.key]}
+            </svg>
+            {n.label}
+          </a>
+        ))}
+      </PopoverContent>
+    </Popover>
   )
 }

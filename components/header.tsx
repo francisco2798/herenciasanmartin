@@ -10,7 +10,7 @@ import { AnnouncementBar } from "@/components/announcement-bar"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { useCart } from "@/lib/cart-context"
-import { SocialLinks } from "@/components/social-links"
+import { SocialLinks, SocialMenu } from "@/components/social-links"
 import { SearchButton } from "@/components/search-dialog"
 import { PrefsSwitcher } from "@/components/prefs-switcher"
 import { useT } from "@/lib/preferences"
@@ -20,7 +20,6 @@ const navigation = [
   { key: "nav.catalog", href: "/catalogo" },
   { key: "nav.collections", href: "/colecciones" },
   { key: "nav.guideShort", href: "/guia-esmeralda" },
-  { key: "nav.blog", href: "/blog" },
   { key: "nav.about", href: "/nosotros" },
   { key: "nav.contact", href: "/contacto" },
 ]
@@ -68,7 +67,8 @@ export function Header() {
           {/* Actions */}
           <div className="flex items-center gap-2">
             {/* Redes sociales (se configuran en Admin → Configuración) */}
-            <SocialLinks className="hidden md:flex -mr-1 pr-2 border-r border-border" iconClassName="h-4 w-4" />
+            {/* Redes sociales: un solo botón que las despliega todas (en el celular están dentro del menú) */}
+            <SocialMenu className="hidden md:inline-flex" label={t("header.social")} />
             <SearchButton />
 
             <Link href="/agendar-cita" className="hidden sm:flex" title={t("nav.appointment")}>
