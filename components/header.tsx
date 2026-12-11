@@ -19,7 +19,7 @@ const navigation = [
   { key: "nav.home", href: "/" },
   { key: "nav.catalog", href: "/catalogo" },
   { key: "nav.collections", href: "/colecciones" },
-  { key: "nav.guide", href: "/guia-esmeralda" },
+  { key: "nav.guideShort", href: "/guia-esmeralda" },
   { key: "nav.blog", href: "/blog" },
   { key: "nav.about", href: "/nosotros" },
   { key: "nav.contact", href: "/contacto" },
@@ -37,7 +37,7 @@ export function Header() {
       <nav className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-20 items-center justify-between">
           {/* Logo */}
-              <Link href="/" className="flex items-center gap-2">
+              <Link href="/" className="flex items-center gap-2 shrink-0 mr-6">
                 <Image 
                   src="/logo2.png" 
                   alt="Logo Esmeralda" 
@@ -53,12 +53,12 @@ export function Header() {
                 </div>
               </Link>
           {/* Desktop Navigation */}
-          <div className="hidden lg:flex lg:items-center lg:gap-8">
+          <div className="hidden lg:flex lg:items-center lg:gap-5 xl:gap-8">
             {navigation.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="text-sm font-medium text-foreground/80 hover:text-primary transition-colors tracking-wide font-[family-name:var(--font-montserrat)]"
+                className="whitespace-nowrap text-sm font-medium text-foreground/80 hover:text-primary transition-colors tracking-wide font-[family-name:var(--font-montserrat)]"
               >
                 {t(item.key)}
               </Link>

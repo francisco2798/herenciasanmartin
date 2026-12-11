@@ -409,6 +409,7 @@ export const DICT: Record<Lang, Record<string, string>> = {
     "services.warranty.t": "Garantía y Devoluciones",
     "services.warranty.d": "Garantía de por vida en estructura y engastes, y derecho de retracto en compras en línea.",
     "services.warranty.btn": "Ver la política",
+    "nav.guideShort": "Esmeralda",
   },
   en: {
     "about.cta": "Discover the Magic of Emeralds",
@@ -816,5 +817,6 @@ export const DICT: Record<Lang, Record<string, string>> = {
     "services.warranty.t": "Warranty & Returns",
     "services.warranty.d": "Lifetime warranty on structure and settings, and right of withdrawal on online purchases.",
     "services.warranty.btn": "See the policy",
+    "nav.guideShort": "Emeralds",
   },
 }
