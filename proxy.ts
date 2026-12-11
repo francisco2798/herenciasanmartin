@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import { verifySessionToken, SESSION_COOKIE } from "@/lib/auth"
 
 // Rutas API que solo puede usar el administrador
-const ADMIN_API = ["/api/upload", "/api/delete-image", "/api/check-file", "/api/quotes", "/api/likes/stats"]
+const ADMIN_API = ["/api/upload", "/api/delete-image", "/api/check-file", "/api/quotes", "/api/likes/stats", "/api/subscribers"]
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
@@ -22,10 +22,13 @@ export async function proxy(req: NextRequest) {
   const isWrite = req.method !== "GET"
   // Pedidos: el público solo puede CREAR (POST desde el checkout); ver/editar/borrar es del admin
   const isOrdersAdmin = pathname.startsWith("/api/orders") && req.method !== "POST"
+  // Citas: el público puede agendar (POST) y ver horarios libres; ver/editar/borrar es del admin
+  const isApptAdmin =
+    pathname.startsWith("/api/appointments") && !pathname.startsWith("/api/appointments/availability") && req.method !== "POST"
   // Carrusel: lectura pública, cambios solo admin
   const isBannersWrite = pathname.startsWith("/api/banners") && isWrite
   const isProtectedWrite = (pathname.startsWith("/api/products") || pathname.startsWith("/api/settings") || pathname.startsWith("/api/collections")) && isWrite
-  if ((isAdminApi || isProtectedWrite || isOrdersAdmin || isBannersWrite) && !ok) {
+  if ((isAdminApi || isProtectedWrite || isOrdersAdmin || isBannersWrite || isApptAdmin) && !ok) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 })
   }
 
@@ -33,5 +36,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/api/products/:path*", "/api/settings/:path*", "/api/collections/:path*", "/api/upload/:path*", "/api/delete-image/:path*", "/api/check-file/:path*", "/api/orders/:path*", "/api/quotes/:path*", "/api/banners/:path*", "/api/likes/:path*"],
+  matcher: ["/admin/:path*", "/api/products/:path*", "/api/settings/:path*", "/api/collections/:path*", "/api/upload/:path*", "/api/delete-image/:path*", "/api/check-file/:path*", "/api/orders/:path*", "/api/quotes/:path*", "/api/banners/:path*", "/api/likes/:path*", "/api/subscribers/:path*", "/api/appointments/:path*"],
 }

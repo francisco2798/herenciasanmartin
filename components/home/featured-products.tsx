@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ProductCard } from "@/components/product-card"
 import { getProducts } from "@/lib/products-server"
+import { T } from "@/lib/preferences"
 
 export async function FeaturedProducts() {
   const products = await getProducts()
@@ -15,9 +16,9 @@ export async function FeaturedProducts() {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 mb-12">
           <div>
             <span className="text-sm tracking-[0.2em] text-primary mb-2 block font-[family-name:var(--font-montserrat)]">
-              SELECCIÓN EXCLUSIVA
+              <T k="featured.eyebrow" />
             </span>
-            <h2 className="text-3xl sm:text-4xl font-semibold text-foreground">Piezas Destacadas</h2>
+            <h2 className="text-3xl sm:text-4xl font-semibold text-foreground"><T k="featured.title" /></h2>
           </div>
           <Button
             asChild
@@ -25,7 +26,7 @@ export async function FeaturedProducts() {
             className="text-primary hover:text-primary/80 p-0 font-[family-name:var(--font-montserrat)]"
           >
             <Link href="/catalogo">
-              Ver todo el catálogo
+              <T k="featured.all" />
               <ArrowRight className="ml-1 h-4 w-4" />
             </Link>
           </Button>

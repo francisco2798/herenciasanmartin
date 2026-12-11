@@ -8,7 +8,7 @@ import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { Button } from "@/components/ui/button"
 import { useStoreSettings } from "@/lib/use-store-settings"
-import { PAYMENT_METHODS } from "@/lib/orders"
+import { useT } from "@/lib/preferences"
 
 const font = "font-[family-name:var(--font-montserrat)]"
 
@@ -17,8 +17,10 @@ function Confirmacion() {
   const orderNumber = params.get("n") ?? ""
   const method = params.get("m") ?? "transfer"
   const { whatsapp } = useStoreSettings()
+  const t = useT()
+  const methodLabel = t(`pay.${["transfer", "whatsapp", "cash"].includes(method) ? method : "transfer"}`)
   const wa = `https://wa.me/${whatsapp}?text=${encodeURIComponent(
-    `Hola, acabo de hacer el pedido ${orderNumber} en la página web. Quisiera coordinar el pago (${PAYMENT_METHODS[method] ?? "transferencia"}) y el envío.`,
+    `Hola, acabo de hacer el pedido ${orderNumber} en la página web. Quisiera coordinar el pago (${methodLabel}) y el envío.`,
   )}`
 
   return (
@@ -29,17 +31,17 @@ function Confirmacion() {
         </div>
       </div>
 
-      <h1 className="text-3xl sm:text-4xl font-semibold text-foreground mb-4">¡Pedido recibido!</h1>
+      <h1 className="text-3xl sm:text-4xl font-semibold text-foreground mb-4">{t("ok.title")}</h1>
       <p className={`text-lg text-muted-foreground mb-8 ${font}`}>
-        Gracias por tu compra. Te contactaremos pronto para coordinar el pago y el envío.
+        {t("ok.text")}
       </p>
 
       {orderNumber && (
         <div className="bg-secondary/30 p-6 rounded-lg mb-8">
-          <p className={`text-sm text-muted-foreground ${font}`}>Número de pedido</p>
+          <p className={`text-sm text-muted-foreground ${font}`}>{t("ok.number")}</p>
           <p className={`text-2xl font-semibold text-primary tracking-wide ${font}`}>{orderNumber}</p>
           <p className={`text-sm text-muted-foreground mt-2 ${font}`}>
-            Método de pago: {PAYMENT_METHODS[method] ?? "Transferencia bancaria"}
+            {t("ok.method")}: {methodLabel}
           </p>
         </div>
       )}
@@ -48,11 +50,11 @@ function Confirmacion() {
         <Button asChild size="lg" className={`bg-[#25D366] hover:bg-[#20BA5C] text-white ${font}`}>
           <a href={wa} target="_blank" rel="noopener noreferrer">
             <MessageCircle className="mr-2 h-5 w-5" />
-            Escribirnos por WhatsApp
+            {t("ok.whatsapp")}
           </a>
         </Button>
         <Button asChild variant="outline" size="lg" className={`bg-transparent ${font}`}>
-          <Link href="/catalogo">Seguir comprando</Link>
+          <Link href="/catalogo">{t("ok.keep")}</Link>
         </Button>
       </div>
     </div>

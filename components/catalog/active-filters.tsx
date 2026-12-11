@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
-import { categoryLabels, materialLabels, gemstoneLabels } from "@/lib/data"
+import { useLocalized } from "@/lib/preferences"
 import type { FilterOptions } from "@/lib/types"
 
 interface ActiveFiltersProps {
@@ -11,11 +11,12 @@ interface ActiveFiltersProps {
 }
 
 export function ActiveFilters({ filters, onRemove }: ActiveFiltersProps) {
+  const loc = useLocalized()
   const activeFilters: { key: keyof FilterOptions; value: string; label: string }[] = []
 
-  filters.category.forEach((v) => activeFilters.push({ key: "category", value: v, label: categoryLabels[v] }))
-  filters.material.forEach((v) => activeFilters.push({ key: "material", value: v, label: materialLabels[v] }))
-  filters.gemstone.forEach((v) => activeFilters.push({ key: "gemstone", value: v, label: gemstoneLabels[v] }))
+  filters.category.forEach((v) => activeFilters.push({ key: "category", value: v, label: loc.category(v) }))
+  filters.material.forEach((v) => activeFilters.push({ key: "material", value: v, label: loc.material(v) }))
+  filters.gemstone.forEach((v) => activeFilters.push({ key: "gemstone", value: v, label: loc.gemstone(v) }))
   filters.collection.forEach((v) => activeFilters.push({ key: "collection", value: v, label: v }))
   filters.season.forEach((v) => activeFilters.push({ key: "season", value: v, label: v }))
 

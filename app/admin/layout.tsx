@@ -4,10 +4,10 @@ import type React from "react"
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { LayoutDashboard, Package, FolderOpen, Settings, ArrowLeft, Menu, FileText, LogOut, ShoppingBag, MessageSquareQuote, GalleryHorizontal, Heart } from "lucide-react"
+import { LayoutDashboard, Package, FolderOpen, Settings, ArrowLeft, Menu, FileText, LogOut, ShoppingBag, MessageSquareQuote, GalleryHorizontal, Heart, CalendarDays, Mail, BarChart3 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 const navigation = [
   { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
@@ -15,8 +15,11 @@ const navigation = [
   { name: "Colecciones", href: "/admin/colecciones", icon: FolderOpen },
   { name: "Pedidos", href: "/admin/pedidos", icon: ShoppingBag },
   { name: "Cotizaciones", href: "/admin/cotizaciones", icon: MessageSquareQuote },
+  { name: "Citas", href: "/admin/citas", icon: CalendarDays },
+  { name: "Reportes", href: "/admin/reportes", icon: BarChart3 },
   { name: "Carrusel", href: "/admin/carrusel", icon: GalleryHorizontal },
   { name: "Me gusta", href: "/admin/me-gusta", icon: Heart },
+  { name: "Suscriptores", href: "/admin/suscriptores", icon: Mail },
   { name: "Generador", href: "/admin/generador", icon: FileText },
   { name: "Configuración", href: "/admin/configuracion", icon: Settings },
 ]
@@ -24,6 +27,9 @@ const navigation = [
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  // El menú móvil (Radix) solo se monta en el navegador para evitar el error de hidratación de ids
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
 
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" })
@@ -95,6 +101,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </span>
         </div>
 
+        {!mounted ? (
+          <Button variant="ghost" size="icon" aria-label="Abrir menú">
+            <Menu className="h-6 w-6" />
+          </Button>
+        ) : (
         <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon">
@@ -115,6 +126,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </nav>
           </SheetContent>
         </Sheet>
+        )}
       </header>
 
       {/* Main Content */}

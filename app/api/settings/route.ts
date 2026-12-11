@@ -27,6 +27,9 @@ export async function PUT(req: Request) {
       shippingCost: Number(body.shippingCost ?? DEFAULT_SETTINGS.shippingCost),
       freeShippingMin: Number(body.freeShippingMin ?? DEFAULT_SETTINGS.freeShippingMin),
       whatsapp: String(body.whatsapp ?? "").replace(/\D/g, ""),
+      usdRate: Math.max(1, Number(body.usdRate ?? DEFAULT_SETTINGS.usdRate) || DEFAULT_SETTINGS.usdRate),
+      apptSlotMinutes: Math.min(240, Math.max(15, Number(body.apptSlotMinutes ?? 60) || 60)),
+      apptDays: Array.isArray(body.apptDays) ? body.apptDays.map(Number).filter((d) => d >= 0 && d <= 6) : DEFAULT_SETTINGS.apptDays,
     }
     for (const n of SOCIAL_NETWORKS) {
       ;(settings as any)[n.key] = socialUrl(n.key, (body as any)[n.key]) ?? ""

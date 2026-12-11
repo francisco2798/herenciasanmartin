@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { getSupabaseAdmin } from "@/lib/supabase-admin"
-import { rowToProduct, productToRow, storagePathFromUrl } from "@/lib/product-mapper"
+import { rowToProduct, productToRow, storagePathFromUrl, newCertificateCode } from "@/lib/product-mapper"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -26,12 +26,19 @@ export async function GET(req: Request) {
   }
 }
 
+const dupMessage = (m: string) =>
+  m.includes("certificate") ? "Ese código de certificado ya está asignado a otra pieza" : "Ya existe un producto con ese SKU"
+
 function validate(body: any): string | null {
   if (!body.name?.trim()) return "El nombre es obligatorio"
   if (!body.sku?.trim()) return "El SKU es obligatorio"
   if (!body.category) return "La categoría es obligatoria"
   if (!body.material) return "El material es obligatorio"
   if (body.price === undefined || body.price === "" || Number(body.price) < 0) return "El precio no es válido"
+  if (body.salePrice != null && body.salePrice !== "" && Number(body.salePrice) >= Number(body.price))
+    return "El precio de oferta debe ser menor que el precio normal"
+  if (body.saleStart && body.saleEnd && new Date(body.saleEnd) <= new Date(body.saleStart))
+    return "La fecha final de la oferta debe ser posterior a la inicial"
   return null
 }
 
@@ -41,9 +48,12 @@ export async function POST(req: Request) {
     const invalid = validate(body)
     if (invalid) return NextResponse.json({ error: invalid }, { status: 400 })
 
-    const { data, error } = await getSupabaseAdmin().from("products").insert(productToRow(body)).select().single()
+    // Todo producto nuevo recibe su código de certificado si no trae uno
+    const row = productToRow(body)
+    if (!row.certificate_code) row.certificate_code = newCertificateCode()
+    const { data, error } = await getSupabaseAdmin().from("products").insert(row).select().single()
     if (error) {
-      const msg = error.code === "23505" ? "Ya existe un producto con ese SKU" : error.message
+      const msg = error.code === "23505" ? dupMessage(error.message) : error.message
       return NextResponse.json({ error: msg }, { status: 400 })
     }
     return NextResponse.json({ product: rowToProduct(data) })
@@ -70,7 +80,7 @@ export async function PUT(req: Request) {
       .select()
       .single()
     if (error) {
-      const msg = error.code === "23505" ? "Ya existe un producto con ese SKU" : error.message
+      const msg = error.code === "23505" ? dupMessage(error.message) : error.message
       return NextResponse.json({ error: msg }, { status: 400 })
     }
 

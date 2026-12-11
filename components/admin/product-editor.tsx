@@ -4,7 +4,7 @@ import type React from "react"
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { ArrowLeft, Loader2, Upload, X } from "lucide-react"
+import { ArrowLeft, Film, Gem, Languages, Loader2, Printer, RefreshCw, ShieldCheck, Tag, Upload, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -13,14 +13,54 @@ import { Switch } from "@/components/ui/switch"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { categoryLabels, materialLabels, gemstoneLabels } from "@/lib/data"
-import { uploadToServer } from "@/lib/upload"
+import { uploadToServer, uploadLargeFile } from "@/lib/upload"
+import { newCertificateCode } from "@/lib/product-mapper"
 import type { Product, Collection } from "@/lib/types"
 
-type FormState = Omit<Product, "id" | "createdAt" | "compareAtPrice" | "price" | "stockQuantity"> & {
+type FormState = {
+  sku: string
+  name: string
+  description: string
   price: string
   compareAtPrice: string
+  images: string[]
+  category: Product["category"]
+  material: Product["material"]
+  gemstone: Product["gemstone"]
+  weight: string
+  collection: string
+  season: string
+  inStock: boolean
   stockQuantity: string
+  featured: boolean
+  // Oferta programada y "Nuevo"
+  salePrice: string
+  saleStart: string
+  saleEnd: string
+  isNew: boolean
+  newUntil: string
+  // Ficha técnica de la gema
+  gemCarats: string
+  gemColor: string
+  gemClarity: string
+  gemOrigin: string
+  gemCut: string
+  gemTreatment: string
+  gemDimensions: string
+  // Certificado, video e inglés
+  certificateCode: string
+  videoUrl: string
+  nameEn: string
+  descriptionEn: string
 }
+
+// ISO → valor para <input type="datetime-local"> en hora local
+const toLocalInput = (iso?: string | null) => {
+  if (!iso) return ""
+  const d = new Date(iso)
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+}
+const fromLocalInput = (v: string) => (v ? new Date(v).toISOString() : null)
 
 const EMPTY: FormState = {
   sku: "",
@@ -38,7 +78,27 @@ const EMPTY: FormState = {
   inStock: true,
   stockQuantity: "1",
   featured: false,
+  salePrice: "",
+  saleStart: "",
+  saleEnd: "",
+  isNew: true,
+  newUntil: "",
+  gemCarats: "",
+  gemColor: "",
+  gemClarity: "",
+  gemOrigin: "",
+  gemCut: "",
+  gemTreatment: "",
+  gemDimensions: "",
+  certificateCode: "",
+  videoUrl: "",
+  nameEn: "",
+  descriptionEn: "",
 }
+
+const ORIGINS = ["Muzo", "Chivor", "Coscuez", "Gachalá", "La Pita", "Peñas Blancas", "Otra (Colombia)"]
+const CUTS = ["Esmeralda (rectangular)", "Oval", "Redondo", "Pera / gota", "Corazón", "Cojín", "Cabujón", "Princesa"]
+const TREATMENTS = ["Ninguno", "Insignificante (F1)", "Menor (F2)", "Moderado (F3)", "Aceite de cedro", "Resina"]
 
 const font = "font-[family-name:var(--font-montserrat)]"
 
@@ -51,15 +111,47 @@ export function ProductEditor({ product }: { product?: Product }) {
     product
       ? {
           ...EMPTY,
-          ...product,
-          price: String(product.price ?? ""),
-          compareAtPrice: product.compareAtPrice ? String(product.compareAtPrice) : "",
+          sku: product.sku,
+          name: product.name,
+          description: product.description,
+          images: product.images,
+          category: product.category,
+          material: product.material,
+          gemstone: product.gemstone,
+          weight: product.weight,
+          collection: product.collection,
+          season: product.season,
+          inStock: product.inStock,
+          featured: product.featured,
+          // Se edita el precio guardado, no el de oferta
+          price: String(product.basePrice ?? product.price ?? ""),
+          compareAtPrice: product.manualCompareAtPrice ? String(product.manualCompareAtPrice) : "",
           stockQuantity: String(product.stockQuantity ?? 0),
+          salePrice: product.salePrice ? String(product.salePrice) : "",
+          saleStart: toLocalInput(product.saleStart),
+          saleEnd: toLocalInput(product.saleEnd),
+          isNew: !!product.isNew,
+          newUntil: product.newUntil ? product.newUntil.slice(0, 10) : "",
+          gemCarats: product.gemCarats ? String(product.gemCarats) : "",
+          gemColor: product.gemColor ?? "",
+          gemClarity: product.gemClarity ?? "",
+          gemOrigin: product.gemOrigin ?? "",
+          gemCut: product.gemCut ?? "",
+          gemTreatment: product.gemTreatment ?? "",
+          gemDimensions: product.gemDimensions ?? "",
+          certificateCode: product.certificateCode ?? "",
+          videoUrl: product.videoUrl ?? "",
+          nameEn: product.nameEn ?? "",
+          descriptionEn: product.descriptionEn ?? "",
         }
       : EMPTY,
   )
   const [collections, setCollections] = useState<Collection[]>([])
   const [uploading, setUploading] = useState(false)
+  const [videoProgress, setVideoProgress] = useState<string>("")
+  const videoInput = useRef<HTMLInputElement>(null)
+  const [siteOrigin, setSiteOrigin] = useState("")
+  useEffect(() => setSiteOrigin(window.location.origin), [])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
 
@@ -94,6 +186,24 @@ export function ProductEditor({ product }: { product?: Product }) {
     }
   }
 
+  // Subida de video directa a Supabase (archivos grandes, sin pasar por el servidor)
+  const handleVideo = async (file?: File) => {
+    if (!file) return
+    if (file.size > 50 * 1024 * 1024) return setError("El video supera 50 MB. Súbelo a YouTube y pega el enlace.")
+    setError("")
+    setVideoProgress("Subiendo video…")
+    try {
+      const url = await uploadLargeFile(file, "videos")
+      set("videoUrl", url)
+      setVideoProgress("")
+    } catch (err: any) {
+      setVideoProgress("")
+      setError(err.message)
+    } finally {
+      if (videoInput.current) videoInput.current.value = ""
+    }
+  }
+
   const removeImage = (index: number) => set("images", form.images.filter((_, i) => i !== index))
   const makeMain = (index: number) =>
     set("images", [form.images[index], ...form.images.filter((_, i) => i !== index)])
@@ -110,6 +220,11 @@ export function ProductEditor({ product }: { product?: Product }) {
       price: Number(form.price),
       compareAtPrice: form.compareAtPrice ? Number(form.compareAtPrice) : null,
       stockQuantity: form.inStock ? Number(form.stockQuantity || 0) : 0,
+      salePrice: form.salePrice ? Number(form.salePrice) : null,
+      saleStart: fromLocalInput(form.saleStart),
+      saleEnd: fromLocalInput(form.saleEnd),
+      newUntil: form.newUntil ? new Date(`${form.newUntil}T23:59:59`).toISOString() : null,
+      gemCarats: form.gemCarats ? Number(form.gemCarats) : null,
     }
     try {
       const res = await fetch("/api/products", {
@@ -288,6 +403,93 @@ export function ProductEditor({ product }: { product?: Product }) {
                 </div>
               </CardContent>
             </Card>
+
+            {/* Video */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Film className="h-5 w-5 text-primary" /> Video</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className={`text-xs text-muted-foreground ${font}`}>
+                  Pega un enlace de YouTube o Vimeo, o sube un video corto (MP4, máx. 50 MB). Aparece como la última miniatura de la galería.
+                </p>
+                <div className="flex gap-2">
+                  <Input name="videoUrl" placeholder="https://youtube.com/watch?v=…" value={form.videoUrl} onChange={onInput} className={font} />
+                  <Button type="button" variant="outline" className="shrink-0 gap-2 bg-transparent" disabled={!!videoProgress} onClick={() => videoInput.current?.click()}>
+                    {videoProgress ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                    {videoProgress || "Subir video"}
+                  </Button>
+                  <input ref={videoInput} type="file" accept="video/mp4,video/webm,video/quicktime" hidden onChange={(e) => handleVideo(e.target.files?.[0])} />
+                </div>
+                {form.videoUrl && (
+                  <div className="flex items-center justify-between gap-3 rounded-md bg-secondary/40 px-3 py-2">
+                    <a href={form.videoUrl} target="_blank" rel="noopener noreferrer" className={`truncate text-sm text-primary hover:underline ${font}`}>{form.videoUrl}</a>
+                    <Button type="button" size="icon" variant="ghost" onClick={() => set("videoUrl", "")}><X className="h-4 w-4" /></Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Ficha técnica de la gema */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Gem className="h-5 w-5 text-primary" /> Ficha técnica de la gema</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className={`text-xs text-muted-foreground ${font}`}>Se muestra en la página del producto y en el certificado. Deja vacío lo que no aplique.</p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="gemCarats" className={font}>Quilates (ct)</Label>
+                    <Input id="gemCarats" name="gemCarats" type="number" step="0.01" min="0" placeholder="2.15" value={form.gemCarats} onChange={onInput} className={font} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="gemColor" className={font}>Color</Label>
+                    <Input id="gemColor" name="gemColor" placeholder="Verde intenso / Verde vivo" value={form.gemColor} onChange={onInput} className={font} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="gemClarity" className={font}>Claridad</Label>
+                    <Input id="gemClarity" name="gemClarity" placeholder="Limpia al ojo / Jardín leve" value={form.gemClarity} onChange={onInput} className={font} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className={font}>Origen (mina)</Label>
+                    <Input list="gem-origins" name="gemOrigin" placeholder="Muzo" value={form.gemOrigin} onChange={onInput} className={font} />
+                    <datalist id="gem-origins">{ORIGINS.map((o) => <option key={o} value={o} />)}</datalist>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className={font}>Tallado</Label>
+                    <Input list="gem-cuts" name="gemCut" placeholder="Esmeralda (rectangular)" value={form.gemCut} onChange={onInput} className={font} />
+                    <datalist id="gem-cuts">{CUTS.map((o) => <option key={o} value={o} />)}</datalist>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className={font}>Tratamiento</Label>
+                    <Input list="gem-treatments" name="gemTreatment" placeholder="Menor (F2)" value={form.gemTreatment} onChange={onInput} className={font} />
+                    <datalist id="gem-treatments">{TREATMENTS.map((o) => <option key={o} value={o} />)}</datalist>
+                  </div>
+                  <div className="space-y-2 sm:col-span-3">
+                    <Label htmlFor="gemDimensions" className={font}>Medidas de la gema</Label>
+                    <Input id="gemDimensions" name="gemDimensions" placeholder="8.2 × 6.1 × 4.0 mm" value={form.gemDimensions} onChange={onInput} className={font} />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Versión en inglés */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Languages className="h-5 w-5 text-primary" /> Versión en inglés</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className={`text-xs text-muted-foreground ${font}`}>Opcional. Si la dejas vacía, la página en inglés muestra el texto en español.</p>
+                <div className="space-y-2">
+                  <Label htmlFor="nameEn" className={font}>Nombre en inglés</Label>
+                  <Input id="nameEn" name="nameEn" placeholder="Square emerald stud earrings" value={form.nameEn} onChange={onInput} className={font} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="descriptionEn" className={font}>Descripción en inglés</Label>
+                  <Textarea id="descriptionEn" name="descriptionEn" rows={3} value={form.descriptionEn} onChange={onInput} className={font} />
+                </div>
+              </CardContent>
+            </Card>
           </div>
 
           <div className="space-y-6">
@@ -299,9 +501,93 @@ export function ProductEditor({ product }: { product?: Product }) {
                   <Input id="price" name="price" type="number" min="0" required value={form.price} onChange={onInput} className={font} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="compareAtPrice" className={font}>Precio anterior (opcional)</Label>
+                  <Label htmlFor="compareAtPrice" className={font}>Precio anterior tachado (opcional)</Label>
                   <Input id="compareAtPrice" name="compareAtPrice" type="number" min="0" value={form.compareAtPrice} onChange={onInput} className={font} />
                 </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Tag className="h-5 w-5 text-primary" /> Oferta y etiquetas</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="salePrice" className={font}>Precio de oferta (COP)</Label>
+                  <Input id="salePrice" name="salePrice" type="number" min="0" placeholder="Vacío = sin oferta" value={form.salePrice} onChange={onInput} className={font} />
+                  {form.salePrice && form.price && Number(form.salePrice) < Number(form.price) && (
+                    <p className={`text-xs text-red-700 ${font}`}>
+                      Descuento del {Math.round((1 - Number(form.salePrice) / Number(form.price)) * 100)}%
+                    </p>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 gap-3">
+                  <div className="space-y-1">
+                    <Label htmlFor="saleStart" className={`text-xs ${font}`}>La oferta empieza</Label>
+                    <Input id="saleStart" name="saleStart" type="datetime-local" value={form.saleStart} onChange={onInput} className={font} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="saleEnd" className={`text-xs ${font}`}>La oferta termina</Label>
+                    <Input id="saleEnd" name="saleEnd" type="datetime-local" value={form.saleEnd} onChange={onInput} className={font} />
+                  </div>
+                  <p className={`text-xs text-muted-foreground ${font}`}>Sin fechas, la oferta está activa de inmediato y no vence.</p>
+                </div>
+                <div className="border-t border-border pt-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label htmlFor="isNew" className={font}>Etiqueta “Nuevo”</Label>
+                      <p className={`text-xs text-muted-foreground ${font}`}>Se muestra en la tarjeta y la página</p>
+                    </div>
+                    <Switch id="isNew" checked={form.isNew} onCheckedChange={(v) => set("isNew", v)} />
+                  </div>
+                  {form.isNew && (
+                    <div className="space-y-1">
+                      <Label htmlFor="newUntil" className={`text-xs ${font}`}>Mostrar “Nuevo” hasta (opcional)</Label>
+                      <Input id="newUntil" name="newUntil" type="date" value={form.newUntil} onChange={onInput} className={font} />
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-primary" /> Certificado</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Label htmlFor="certificateCode" className={font}>Código del certificado</Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="certificateCode"
+                    name="certificateCode"
+                    placeholder="Se genera al guardar"
+                    value={form.certificateCode}
+                    onChange={(e) => set("certificateCode", e.target.value.toUpperCase())}
+                    className={`${font} tracking-wide`}
+                  />
+                  <Button type="button" size="icon" variant="outline" title="Generar código nuevo" onClick={() => set("certificateCode", newCertificateCode())}>
+                    <RefreshCw className="h-4 w-4" />
+                  </Button>
+                </div>
+                {form.certificateCode && siteOrigin && (
+                  <div className="flex flex-col items-center gap-2 pt-2">
+                    <img
+                      src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(`${siteOrigin}/verificar/${form.certificateCode}`)}`}
+                      alt="Código QR del certificado"
+                      className="h-36 w-36 rounded border border-border bg-white"
+                    />
+                    <p className={`text-[11px] text-muted-foreground text-center ${font}`}>
+                      El QR lleva a la página de verificación. Guarda los cambios antes de imprimir.
+                    </p>
+                    {isEdit && (
+                      <Button asChild type="button" variant="outline" size="sm" className={`gap-2 bg-transparent ${font}`}>
+                        <Link href={`/admin/certificado/${product!.id}`} target="_blank">
+                          <Printer className="h-4 w-4" /> Imprimir certificado
+                        </Link>
+                      </Button>
+                    )}
+                  </div>
+                )}
               </CardContent>
             </Card>
 

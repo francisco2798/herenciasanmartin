@@ -42,3 +42,23 @@ export const uploadToServer = async (file: File, folder = "collections"): Promis
   if (!res.ok) throw new Error(json.error || "Error subiendo la imagen")
   return { url: json.url as string, filePath: json.filePath as string }
 }
+
+/**
+ * Sube archivos grandes (videos) directo a Supabase con una URL firmada que entrega el servidor.
+ * Así no pasan por Vercel, que limita el tamaño de cada petición a ~4.5 MB.
+ */
+export async function uploadLargeFile(file: File, folder = "videos"): Promise<string> {
+  const res = await fetch("/api/upload/signed", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fileName: file.name, contentType: file.type, folder }),
+  })
+  const json = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(json.error || "No se pudo preparar la subida")
+  const { supabase } = await import("./supabase")
+  const { error } = await supabase.storage.from("images").uploadToSignedUrl(json.path, json.token, file, {
+    contentType: file.type,
+  })
+  if (error) throw new Error(error.message)
+  return json.publicUrl as string
+}

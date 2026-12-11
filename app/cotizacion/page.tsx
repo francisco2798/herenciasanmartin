@@ -15,8 +15,11 @@ import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { categoryLabels, materialLabels } from "@/lib/data"
 import type { Product } from "@/lib/types"
+import { useLocalized, useT } from "@/lib/preferences"
 
 function CotizacionForm() {
+  const t = useT()
+  const loc = useLocalized()
   const searchParams = useSearchParams()
   const productId = searchParams.get("producto")
 
@@ -53,11 +56,11 @@ function CotizacionForm() {
       setIsSubmitted(true);
     } else {
       const j = await res.json().catch(() => ({}));
-      alert(j.message || "Error al enviar la solicitud");
+      alert(j.message || t("quote.err"));
     }
   } catch (error) {
     console.error(error);
-    alert("Error de conexión");
+    alert(t("quote.conn"));
   } finally {
     setIsSubmitting(false);
   }
@@ -71,13 +74,12 @@ function CotizacionForm() {
             <Check className="h-8 w-8 text-primary-foreground" />
           </div>
         </div>
-        <h2 className="text-2xl font-semibold mb-4">¡Solicitud Enviada!</h2>
+        <h2 className="text-2xl font-semibold mb-4">{t("quote.sent")}</h2>
         <p className="text-muted-foreground mb-8 max-w-md mx-auto font-[family-name:var(--font-montserrat)]">
-          Hemos recibido tu solicitud de cotización. Nuestro equipo se pondrá en contacto contigo en las próximas 24-48
-          horas.
+          {t("quote.sentText")}
         </p>
         <Button onClick={() => setIsSubmitted(false)} className="font-[family-name:var(--font-montserrat)]">
-          Enviar otra solicitud
+          {t("quote.another")}
         </Button>
       </div>
     )
@@ -89,25 +91,25 @@ function CotizacionForm() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="name" className="font-[family-name:var(--font-montserrat)]">
-            Nombre completo *
+            {t("quote.name")}
           </Label>
           <Input id="name" name="name" required className="font-[family-name:var(--font-montserrat)]" />
         </div>
         <div className="space-y-2">
           <Label htmlFor="email" className="font-[family-name:var(--font-montserrat)]">
-            Correo electrónico *
+            {t("quote.email")}
           </Label>
           <Input id="email" name="email" type="email" required className="font-[family-name:var(--font-montserrat)]" />
         </div>
         <div className="space-y-2">
           <Label htmlFor="phone" className="font-[family-name:var(--font-montserrat)]">
-            Teléfono *
+            {t("quote.phone")}
           </Label>
           <Input id="phone" name="phone" type="tel" required className="font-[family-name:var(--font-montserrat)]" />
         </div>
         <div className="space-y-2">
           <Label htmlFor="company" className="font-[family-name:var(--font-montserrat)]">
-            Empresa (opcional)
+            {t("quote.company")}
           </Label>
           <Input id="company" name="company" className="font-[family-name:var(--font-montserrat)]" />
         </div>
@@ -115,21 +117,21 @@ function CotizacionForm() {
 
       {/* Product Selection */}
       <div className="space-y-4">
-        <h3 className="text-lg font-semibold">Detalles del producto</h3>
+        <h3 className="text-lg font-semibold">{t("quote.details")}</h3>
 
         <div className="space-y-2">
-          <Label className="font-[family-name:var(--font-montserrat)]">Producto de interés</Label>
+          <Label className="font-[family-name:var(--font-montserrat)]">{t("quote.product")}</Label>
           <Select name="productId" value={selectedProduct} onValueChange={setSelectedProduct}>
             <SelectTrigger className="font-[family-name:var(--font-montserrat)]">
-              <SelectValue placeholder="Selecciona un producto (opcional)" />
+              <SelectValue placeholder={t("quote.productPh")} />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="custom" className="font-[family-name:var(--font-montserrat)]">
-                Diseño personalizado
+                {t("quote.custom")}
               </SelectItem>
               {products.map((product) => (
                 <SelectItem key={product.id} value={product.id} className="font-[family-name:var(--font-montserrat)]">
-                  {product.name} - {product.sku}
+                  {loc.name(product)} - {product.sku}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -138,13 +140,13 @@ function CotizacionForm() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label className="font-[family-name:var(--font-montserrat)]">Tipo de joya</Label>
+            <Label className="font-[family-name:var(--font-montserrat)]">{t("quote.type")}</Label>
             <Select name="category">
               <SelectTrigger className="font-[family-name:var(--font-montserrat)]">
-                <SelectValue placeholder="Selecciona" />
+                <SelectValue placeholder={t("quote.select")} />
               </SelectTrigger>
               <SelectContent>
-                {Object.entries(categoryLabels).map(([value, label]) => (
+                {Object.keys(categoryLabels).map((value) => [value, loc.category(value)] as const).map(([value, label]) => (
                   <SelectItem key={value} value={value} className="font-[family-name:var(--font-montserrat)]">
                     {label}
                   </SelectItem>
@@ -153,13 +155,13 @@ function CotizacionForm() {
             </Select>
           </div>
           <div className="space-y-2">
-            <Label className="font-[family-name:var(--font-montserrat)]">Material preferido</Label>
+            <Label className="font-[family-name:var(--font-montserrat)]">{t("quote.material")}</Label>
             <Select name="material">
               <SelectTrigger className="font-[family-name:var(--font-montserrat)]">
-                <SelectValue placeholder="Selecciona" />
+                <SelectValue placeholder={t("quote.select")} />
               </SelectTrigger>
               <SelectContent>
-                {Object.entries(materialLabels).map(([value, label]) => (
+                {Object.keys(materialLabels).map((value) => [value, loc.material(value)] as const).map(([value, label]) => (
                   <SelectItem key={value} value={value} className="font-[family-name:var(--font-montserrat)]">
                     {label}
                   </SelectItem>
@@ -171,15 +173,15 @@ function CotizacionForm() {
 
         <div className="space-y-2">
           <Label htmlFor="budget" className="font-[family-name:var(--font-montserrat)]">
-            Presupuesto aproximado
+            {t("quote.budget")}
           </Label>
           <Select name="budget">
             <SelectTrigger className="font-[family-name:var(--font-montserrat)]">
-              <SelectValue placeholder="Selecciona un rango" />
+              <SelectValue placeholder={t("quote.budgetPh")} />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="0-5" className="font-[family-name:var(--font-montserrat)]">
-                Menos de $5,000,000 COP
+                {t("quote.b1")}
               </SelectItem>
               <SelectItem value="5-10" className="font-[family-name:var(--font-montserrat)]">
                 $5,000,000 - $10,000,000 COP
@@ -191,7 +193,7 @@ function CotizacionForm() {
                 $20,000,000 - $50,000,000 COP
               </SelectItem>
               <SelectItem value="50+" className="font-[family-name:var(--font-montserrat)]">
-                Más de $50,000,000 COP
+                {t("quote.b5")}
               </SelectItem>
             </SelectContent>
           </Select>
@@ -201,13 +203,13 @@ function CotizacionForm() {
       {/* Message */}
       <div className="space-y-2">
         <Label htmlFor="message" className="font-[family-name:var(--font-montserrat)]">
-          Describe tu solicitud *
+          {t("quote.describe")}
         </Label>
         <Textarea
           id="message"
           name="message"
           rows={5}
-          placeholder="Cuéntanos sobre la pieza que buscas, ocasión especial, personalización deseada, o cualquier detalle importante..."
+          placeholder={t("quote.describePh")}
           required
           className="font-[family-name:var(--font-montserrat)]"
         />
@@ -219,17 +221,18 @@ function CotizacionForm() {
         className="w-full font-[family-name:var(--font-montserrat)]"
         disabled={isSubmitting}
       >
-        {isSubmitting ? "Enviando..." : "Solicitar Cotización"}
+        {isSubmitting ? t("contact.sending") : t("hero.quote")}
       </Button>
 
       <p className="text-xs text-muted-foreground text-center font-[family-name:var(--font-montserrat)]">
-        Al enviar este formulario, aceptas ser contactado por nuestro equipo de ventas.
+        {t("quote.consent")}
       </p>
     </form>
   )
 }
 
 export default function CotizacionPage() {
+  const t = useT()
   return (
     <main className="min-h-screen">
       <Header />
@@ -240,12 +243,11 @@ export default function CotizacionPage() {
             {/* Info */}
             <div>
               <span className="text-sm tracking-[0.2em] text-primary mb-2 block font-[family-name:var(--font-montserrat)]">
-                SERVICIO PERSONALIZADO
+                {t("quote.eyebrow")}
               </span>
-              <h1 className="text-3xl sm:text-4xl font-semibold text-foreground mb-6">Solicita tu Cotización</h1>
+              <h1 className="text-3xl sm:text-4xl font-semibold text-foreground mb-6">{t("quote.title")}</h1>
               <p className="text-muted-foreground leading-relaxed mb-8 font-[family-name:var(--font-montserrat)]">
-                ¿Buscas una pieza única o tienes requerimientos especiales? Nuestro equipo de expertos está listo para
-                ayudarte a encontrar o crear la joya perfecta.
+                {t("quote.subtitle")}
               </p>
 
               <div className="space-y-6">
@@ -254,9 +256,9 @@ export default function CotizacionPage() {
                     <span className="text-primary font-semibold font-[family-name:var(--font-montserrat)]">1</span>
                   </div>
                   <div>
-                    <h3 className="font-semibold mb-1">Cuéntanos tu idea</h3>
+                    <h3 className="font-semibold mb-1">{t("quote.s1")}</h3>
                     <p className="text-sm text-muted-foreground font-[family-name:var(--font-montserrat)]">
-                      Describe la pieza que buscas o el diseño personalizado que tienes en mente.
+                      {t("quote.s1d")}
                     </p>
                   </div>
                 </div>
@@ -266,9 +268,9 @@ export default function CotizacionPage() {
                     <span className="text-primary font-semibold font-[family-name:var(--font-montserrat)]">2</span>
                   </div>
                   <div>
-                    <h3 className="font-semibold mb-1">Recibe propuestas</h3>
+                    <h3 className="font-semibold mb-1">{t("quote.s2")}</h3>
                     <p className="text-sm text-muted-foreground font-[family-name:var(--font-montserrat)]">
-                      Nuestros expertos evaluarán tu solicitud y te enviarán opciones personalizadas.
+                      {t("quote.s2d")}
                     </p>
                   </div>
                 </div>
@@ -278,9 +280,9 @@ export default function CotizacionPage() {
                     <span className="text-primary font-semibold font-[family-name:var(--font-montserrat)]">3</span>
                   </div>
                   <div>
-                    <h3 className="font-semibold mb-1">Crea tu joya</h3>
+                    <h3 className="font-semibold mb-1">{t("quote.s3")}</h3>
                     <p className="text-sm text-muted-foreground font-[family-name:var(--font-montserrat)]">
-                      Una vez aprobado el diseño, nuestros artesanos crearán tu pieza única.
+                      {t("quote.s3d")}
                     </p>
                   </div>
                 </div>

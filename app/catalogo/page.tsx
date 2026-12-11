@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useMemo, useEffect } from "react"
-import { LayoutGrid, List } from "lucide-react"
+import { LayoutGrid, List, Search, X } from "lucide-react"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { WhatsAppButton } from "@/components/whatsapp-button"
@@ -11,8 +11,12 @@ import { SortDropdown, type SortOption } from "@/components/catalog/sort-dropdow
 import { ActiveFilters } from "@/components/catalog/active-filters"
 import { Button } from "@/components/ui/button"
 import type { FilterOptions, Product } from "@/lib/types"
+import { useT } from "@/lib/preferences"
+import { matchesSearch } from "@/lib/search"
 
 export default function CatalogoPage() {
+  const t = useT()
+  const [query, setQuery] = useState("")
   const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
   const [collectionNames, setCollectionNames] = useState<string[]>([])
@@ -40,8 +44,17 @@ export default function CatalogoPage() {
         setProducts(list)
         const top = Math.max(0, ...list.map((p) => p.price)) * 10 // tope amplio: el filtro lo recorta al máximo real
         // Filtro por colección desde la URL (?collection=Nombre)
-        const col = new URLSearchParams(window.location.search).get("collection")
-        setFilters((f) => ({ ...f, priceRange: [0, top], collection: col ? [col] : f.collection }))
+        // Filtros desde la URL: ?collection=Nombre, ?category=anillos, ?q=texto
+        const sp = new URLSearchParams(window.location.search)
+        const col = sp.get("collection")
+        const cat = sp.get("category")
+        setQuery(sp.get("q") ?? "")
+        setFilters((f) => ({
+          ...f,
+          priceRange: [0, top],
+          collection: col ? [col] : f.collection,
+          category: cat ? [cat] : f.category,
+        }))
       })
       .catch(() => setProducts([]))
       .finally(() => setLoading(false))
@@ -50,6 +63,11 @@ export default function CatalogoPage() {
 
   const filteredProducts = useMemo(() => {
     let result = [...products]
+
+    // Búsqueda por texto (desde el buscador de la barra superior)
+    if (query.trim()) {
+      result = result.filter((p) => matchesSearch(p, query))
+    }
 
     // Apply filters
     if (filters.category.length > 0) {
@@ -92,7 +110,7 @@ export default function CatalogoPage() {
     }
 
     return result
-  }, [products, filters, sortBy])
+  }, [products, filters, sortBy, query])
 
   const removeFilter = (key: keyof FilterOptions, value: string) => {
     if (Array.isArray(filters[key])) {
@@ -112,12 +130,11 @@ export default function CatalogoPage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <span className="text-sm tracking-[0.2em] text-primary mb-2 block font-[family-name:var(--font-montserrat)]">
-              NUESTRA COLECCIÓN
+              {t("catalog.eyebrow")}
             </span>
-            <h1 className="text-4xl sm:text-5xl font-semibold text-foreground mb-4">Catálogo de Joyas</h1>
+            <h1 className="text-4xl sm:text-5xl font-semibold text-foreground mb-4">{t("catalog.title")}</h1>
             <p className="text-muted-foreground max-w-2xl mx-auto font-[family-name:var(--font-montserrat)]">
-              Descubre nuestra exclusiva selección de joyas con esmeraldas colombianas y metales preciosos de la más
-              alta calidad.
+              {t("catalog.subtitle")}
             </p>
           </div>
         </div>
@@ -139,7 +156,7 @@ export default function CatalogoPage() {
                     <FilterSidebar filters={filters} onFiltersChange={setFilters} maxPrice={maxPrice} collections={collectionNames} />
                   </div>
                   <p className="text-sm text-muted-foreground font-[family-name:var(--font-montserrat)]">
-                    {filteredProducts.length} producto{filteredProducts.length !== 1 ? "s" : ""}
+                    {t(filteredProducts.length === 1 ? "catalog.count1" : "catalog.countN", { n: filteredProducts.length })}
                   </p>
                 </div>
 
@@ -168,13 +185,31 @@ export default function CatalogoPage() {
               </div>
 
               {/* Active Filters */}
-              <div className="mb-6">
+              <div className="mb-6 flex flex-wrap items-center gap-2">
+                {query && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 text-primary px-3 py-1 text-sm font-[family-name:var(--font-montserrat)]">
+                    <Search className="h-3.5 w-3.5" />
+                    {t("catalog.searchFor")} “{query}”
+                    <button
+                      onClick={() => {
+                        setQuery("")
+                        const u = new URL(window.location.href)
+                        u.searchParams.delete("q")
+                        window.history.replaceState(null, "", u)
+                      }}
+                      className="ml-1 rounded-full hover:bg-primary/20 p-0.5"
+                      aria-label="Quitar búsqueda"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                )}
                 <ActiveFilters filters={filters} onRemove={removeFilter} />
               </div>
 
               {/* Product Grid */}
               {loading ? (
-                <p className="text-center py-16 text-muted-foreground font-[family-name:var(--font-montserrat)]">Cargando productos...</p>
+                <p className="text-center py-16 text-muted-foreground font-[family-name:var(--font-montserrat)]">{t("catalog.loading")}</p>
               ) : filteredProducts.length > 0 ? (
                 <div
                   className={
@@ -188,11 +223,12 @@ export default function CatalogoPage() {
               ) : (
                 <div className="text-center py-16">
                   <p className="text-lg text-muted-foreground mb-4">
-                    No se encontraron productos con los filtros seleccionados.
+                    {t("catalog.empty")}
                   </p>
                   <Button
                     variant="outline"
-                    onClick={() =>
+                    onClick={() => {
+                      setQuery("")
                       setFilters({
                         category: [],
                         material: [],
@@ -202,10 +238,10 @@ export default function CatalogoPage() {
                         priceRange: [0, maxPrice],
                         inStock: null,
                       })
-                    }
+                    }}
                     className="font-[family-name:var(--font-montserrat)]"
                   >
-                    Limpiar filtros
+                    {t("filters.clear")}
                   </Button>
                 </div>
               )}

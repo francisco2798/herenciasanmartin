@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { QUOTE_STATUSES, type Quote } from "@/lib/orders"
+import { ExportButton } from "@/components/admin/export-button"
+import { downloadCsv, fmtDate } from "@/lib/export-csv"
 
 const font = "font-[family-name:var(--font-montserrat)]"
 const statusInfo = (v: string) => QUOTE_STATUSES.find((s) => s.value === v) ?? QUOTE_STATUSES[0]
@@ -69,9 +71,30 @@ export default function AdminCotizacionesPage() {
 
   return (
     <div className="p-6 lg:p-8">
-      <div className="mb-8">
-        <h1 className="text-2xl sm:text-3xl font-semibold text-foreground">Cotizaciones</h1>
-        <p className={`text-muted-foreground mt-1 ${font}`}>Solicitudes que llegan desde el formulario de cotización</p>
+      <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-semibold text-foreground">Cotizaciones</h1>
+          <p className={`text-muted-foreground mt-1 ${font}`}>Solicitudes que llegan desde el formulario de cotización</p>
+        </div>
+        <ExportButton
+          disabled={!quotes.length}
+          onClick={() =>
+            downloadCsv("cotizaciones", quotes, [
+              ["Fecha", (q) => fmtDate(q.created_at)],
+              ["Estado", (q) => statusInfo(q.status).label],
+              ["Nombre", (q) => q.name],
+              ["Correo", (q) => q.email],
+              ["Teléfono", (q) => q.phone],
+              ["Empresa", (q) => q.company],
+              ["Producto", (q) => q.product_name],
+              ["Tipo de joya", (q) => q.category],
+              ["Material", (q) => q.material],
+              ["Presupuesto", (q) => q.budget],
+              ["Mensaje", (q) => q.message],
+              ["Notas internas", (q) => q.admin_notes],
+            ])
+          }
+        />
       </div>
 
       <div className="flex flex-wrap gap-2 mb-4">

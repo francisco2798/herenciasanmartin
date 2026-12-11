@@ -27,6 +27,28 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setIsHydrated(true)
   }, [])
 
+  // Actualiza precio, oferta y stock de lo que está en el carrito con los datos actuales de la tienda
+  useEffect(() => {
+    if (!isHydrated) return
+    fetch("/api/products")
+      .then((r) => r.json())
+      .then((j) => {
+        const fresh: Product[] = j.products ?? []
+        if (!fresh.length) return
+        setItems((prev) =>
+          prev
+            .map((it) => {
+              const p = fresh.find((f) => f.id === it.product.id)
+              if (!p) return null
+              const max = p.inStock ? Math.max(1, p.stockQuantity) : 0
+              return max ? { product: p, quantity: Math.min(it.quantity, max) } : null
+            })
+            .filter(Boolean) as CartItem[],
+        )
+      })
+      .catch(() => {})
+  }, [isHydrated])
+
   useEffect(() => {
     if (isHydrated) {
       localStorage.setItem("esmeralda-cart", JSON.stringify(items))

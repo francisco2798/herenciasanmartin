@@ -6,7 +6,7 @@ export interface Product {
   price: number
   compareAtPrice?: number
   images: string[]
-  category: "anillos" | "collares" | "aretes" | "pulseras" | "pendientes"
+  category: "anillos" | "collares" | "aretes" | "pulseras" | "pendientes" | "topos" | "cadenas" | string
   material: "oro-18k" | "oro-24k" | "plata-925" | "platino"
   gemstone: "esmeralda" | "diamante" | "rubi" | "zafiro" | "sin-piedra"
   weight: string
@@ -16,6 +16,32 @@ export interface Product {
   stockQuantity: number
   featured: boolean
   createdAt: string
+  // Precio guardado (el campo "price" es el precio vigente, con oferta si aplica)
+  basePrice?: number
+  manualCompareAtPrice?: number | null
+  // Oferta programada
+  salePrice?: number | null
+  saleStart?: string | null
+  saleEnd?: string | null
+  onSale?: boolean
+  // Etiqueta "Nuevo"
+  isNew?: boolean
+  newUntil?: string | null
+  showNew?: boolean
+  // Ficha técnica de la gema
+  gemCarats?: number | null
+  gemColor?: string
+  gemClarity?: string
+  gemOrigin?: string
+  gemCut?: string
+  gemTreatment?: string
+  gemDimensions?: string
+  // Certificado y video
+  certificateCode?: string
+  videoUrl?: string
+  // Versión en inglés
+  nameEn?: string
+  descriptionEn?: string
 }
 
 // types/collection.ts

@@ -1,6 +1,7 @@
 import Link from "next/link"
 import Image from "next/image"
 import { ArrowRight } from "lucide-react"
+import { T } from "@/lib/preferences"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { WhatsAppButton } from "@/components/whatsapp-button"
@@ -19,12 +20,11 @@ export default async function ColeccionesPage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <span className="text-sm tracking-[0.2em] text-primary mb-2 block font-[family-name:var(--font-montserrat)]">
-              NUESTRAS COLECCIONES
+              <T k="collections.eyebrow" />
             </span>
-            <h1 className="text-4xl sm:text-5xl font-semibold text-foreground mb-4">Cada Pieza Cuenta una Historia</h1>
+            <h1 className="text-4xl sm:text-5xl font-semibold text-foreground mb-4"><T k="colpage.title" /></h1>
             <p className="text-muted-foreground max-w-2xl mx-auto font-[family-name:var(--font-montserrat)]">
-              Descubre nuestras colecciones exclusivas, cada una inspirada en la belleza de las esmeraldas colombianas y
-              diseñada para momentos únicos.
+              <T k="colpage.subtitle" />
             </p>
           </div>
         </div>
@@ -54,7 +54,7 @@ export default async function ColeccionesPage() {
                       {collection.description}
                     </p>
                     <span className="inline-flex items-center text-sm text-background group-hover:text-gold transition-colors font-[family-name:var(--font-montserrat)]">
-                      Ver colección
+                      <T k="colpage.view" />
                       <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
                     </span>
                   </div>

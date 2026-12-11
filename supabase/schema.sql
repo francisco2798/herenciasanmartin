@@ -149,3 +149,57 @@ create table if not exists public.product_likes (
 );
 create index if not exists product_likes_product_idx on public.product_likes (product_id);
 alter table public.product_likes enable row level security;
+
+-- =========================================================
+-- OFERTAS, NUEVO, FICHA DE GEMA, CERTIFICADO, VIDEO, INGLÉS
+-- =========================================================
+alter table public.products add column if not exists is_new boolean default false;
+alter table public.products add column if not exists new_until timestamptz;
+alter table public.products add column if not exists sale_price numeric;
+alter table public.products add column if not exists sale_start timestamptz;
+alter table public.products add column if not exists sale_end timestamptz;
+alter table public.products add column if not exists gem_carats numeric;
+alter table public.products add column if not exists gem_color text;
+alter table public.products add column if not exists gem_clarity text;
+alter table public.products add column if not exists gem_origin text;
+alter table public.products add column if not exists gem_cut text;
+alter table public.products add column if not exists gem_treatment text;
+alter table public.products add column if not exists gem_dimensions text;
+alter table public.products add column if not exists certificate_code text;
+alter table public.products add column if not exists video_url text;
+alter table public.products add column if not exists name_en text;
+alter table public.products add column if not exists description_en text;
+create unique index if not exists products_certificate_code_key on public.products (certificate_code) where certificate_code is not null;
+
+-- Inventario automático: saber si el pedido ya descontó stock
+alter table public.orders add column if not exists stock_applied boolean not null default false;
+
+-- Suscriptores del boletín
+create table if not exists public.subscribers (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  email text not null unique,
+  source text,
+  lang text
+);
+alter table public.subscribers enable row level security;
+
+-- Citas (presencial o videollamada)
+create table if not exists public.appointments (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  name text not null,
+  email text,
+  phone text not null,
+  date date not null,
+  time text not null,
+  modality text not null default 'presencial',
+  product_id text,
+  product_name text,
+  notes text,
+  lang text,
+  status text not null default 'pendiente',
+  admin_notes text
+);
+create index if not exists appointments_date_idx on public.appointments (date);
+alter table public.appointments enable row level security;

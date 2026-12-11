@@ -4,9 +4,11 @@ import Link from "next/link"
 import { Mail, Phone, MapPin } from "lucide-react"
 import { SocialLinks } from "@/components/social-links"
 import { useStoreSettings } from "@/lib/use-store-settings"
+import { useT } from "@/lib/preferences"
 
 export function Footer() {
   const settings = useStoreSettings()
+  const t = useT()
   return (
     <footer className="bg-foreground text-background">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16">
@@ -20,22 +22,23 @@ export function Footer() {
               </span>
             </div>
             <p className="text-sm text-background/70 leading-relaxed font-[family-name:var(--font-montserrat)]">
-              Joyería de alta gama con esmeraldas colombianas de la más alta calidad. Cada pieza es una obra maestra
-              única.
+              {t("footer.tagline")}
             </p>
           </div>
 
           {/* Quick Links */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold tracking-wide">Navegación</h3>
+            <h3 className="text-lg font-semibold tracking-wide">{t("footer.nav")}</h3>
             <ul className="space-y-2 font-[family-name:var(--font-montserrat)]">
-              {["Catálogo", "Colecciones", "Nosotros", "Contacto"].map((item) => (
-                <li key={item}>
-                  <Link
-                    href={`/${item.toLowerCase()}`}
-                    className="text-sm text-background/70 hover:text-background transition-colors"
-                  >
-                    {item}
+              {[
+                ["nav.catalog", "/catalogo"],
+                ["nav.collections", "/colecciones"],
+                ["nav.about", "/nosotros"],
+                ["nav.contact", "/contacto"],
+              ].map(([key, href]) => (
+                <li key={href}>
+                  <Link href={href} className="text-sm text-background/70 hover:text-background transition-colors">
+                    {t(key)}
                   </Link>
                 </li>
               ))}
@@ -44,29 +47,21 @@ export function Footer() {
 
           {/* Services */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold tracking-wide">Servicios</h3>
+            <h3 className="text-lg font-semibold tracking-wide">{t("footer.services")}</h3>
             <ul className="space-y-2 font-[family-name:var(--font-montserrat)]">
               <li>
                 <Link href="/cotizacion" className="text-sm text-background/70 hover:text-background transition-colors">
-                  Cotización Personalizada
+                  {t("footer.quote")}
                 </Link>
               </li>
               <li>
-                <Link
-                  href="/catalogo-pdf"
-                  className="text-sm text-background/70 hover:text-background transition-colors"
-                >
-                  Descargar Catálogo PDF
+                <Link href="/agendar-cita" className="text-sm text-background/70 hover:text-background transition-colors">
+                  {t("nav.appointment")}
                 </Link>
               </li>
               <li>
-                <Link href="/garantia" className="text-sm text-background/70 hover:text-background transition-colors">
-                  Garantía y Certificados
-                </Link>
-              </li>
-              <li>
-                <Link href="/envios" className="text-sm text-background/70 hover:text-background transition-colors">
-                  Envíos y Devoluciones
+                <Link href="/verificar" className="text-sm text-background/70 hover:text-background transition-colors">
+                  {t("nav.verify")}
                 </Link>
               </li>
             </ul>
@@ -74,7 +69,7 @@ export function Footer() {
 
           {/* Contact */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold tracking-wide">Contacto</h3>
+            <h3 className="text-lg font-semibold tracking-wide">{t("footer.contact")}</h3>
             <ul className="space-y-3 font-[family-name:var(--font-montserrat)]">
               <li className="flex items-center gap-3 text-sm text-background/70 min-w-[250px]">
                 <Phone className="h-4 w-4" />
@@ -96,14 +91,14 @@ export function Footer() {
         <div className="border-t border-background/20 mt-12 pt-8">
           <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
             <p className="text-sm text-background/60 font-[family-name:var(--font-montserrat)]">
-              © 2025 Herencia san Martin esmeraldas. Todos los derechos reservados.
+              © {new Date().getFullYear()} Herencia san Martin esmeraldas. {t("footer.rights")}
             </p>
             <div className="flex items-center gap-6 text-sm text-background/60 font-[family-name:var(--font-montserrat)]">
               <Link href="/privacidad" className="hover:text-background transition-colors">
-                Privacidad
+                {t("footer.privacy")}
               </Link>
               <Link href="/terminos" className="hover:text-background transition-colors">
-                Términos
+                {t("footer.terms")}
               </Link>
             </div>
           </div>

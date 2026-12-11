@@ -5,7 +5,7 @@ import { ArrowRight, Shield, Truck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { useCart } from "@/lib/cart-context"
-import { formatPrice } from "@/lib/format"
+import { useMoney, usePrefs, useT } from "@/lib/preferences"
 import { useStoreSettings } from "@/lib/use-store-settings"
 import { calcShipping } from "@/lib/orders"
 
@@ -15,6 +15,9 @@ interface OrderSummaryProps {
 
 export function OrderSummary({ showCheckoutButton = true }: OrderSummaryProps) {
   const { totalPrice, totalItems } = useCart()
+  const t = useT()
+  const money = useMoney()
+  const { currency } = usePrefs()
 
   const { shippingCost, freeShippingMin } = useStoreSettings()
   const shipping = calcShipping(totalPrice, Number(shippingCost), Number(freeShippingMin))
@@ -22,42 +25,45 @@ export function OrderSummary({ showCheckoutButton = true }: OrderSummaryProps) {
 
   return (
     <div className="bg-secondary/30 p-6 lg:p-8 rounded-lg">
-      <h2 className="text-xl font-semibold mb-6">Resumen del Pedido</h2>
+      <h2 className="text-xl font-semibold mb-6">{t("summary.title")}</h2>
 
       <div className="space-y-4">
         <div className="flex justify-between text-sm">
           <span className="text-muted-foreground font-[family-name:var(--font-montserrat)]">
-            Subtotal ({totalItems} {totalItems === 1 ? "artículo" : "artículos"})
+            {t(totalItems === 1 ? "summary.subtotal1" : "summary.subtotalN", { n: totalItems })}
           </span>
-          <span className="font-[family-name:var(--font-montserrat)]">{formatPrice(totalPrice)}</span>
+          <span className="font-[family-name:var(--font-montserrat)]">{money(totalPrice)}</span>
         </div>
 
         <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground font-[family-name:var(--font-montserrat)]">Envío</span>
+          <span className="text-muted-foreground font-[family-name:var(--font-montserrat)]">{t("summary.shipping")}</span>
           <span className="font-[family-name:var(--font-montserrat)]">
-            {shipping === 0 ? "Gratis" : formatPrice(shipping)}
+            {shipping === 0 ? t("summary.free") : money(shipping)}
           </span>
         </div>
 
         {freeShippingMin > 0 && totalPrice < freeShippingMin && (
           <p className="text-xs text-primary font-[family-name:var(--font-montserrat)]">
-            Envío gratis en compras desde {formatPrice(freeShippingMin)}
+            {t("summary.freeFrom", { amount: money(freeShippingMin) })}
           </p>
         )}
 
         <Separator />
 
         <div className="flex justify-between text-lg font-semibold">
-          <span>Total</span>
-          <span className="font-[family-name:var(--font-montserrat)]">{formatPrice(total)}</span>
+          <span>{t("summary.total")}</span>
+          <span className="font-[family-name:var(--font-montserrat)]">{money(total)}</span>
         </div>
+        {currency === "USD" && (
+          <p className="text-xs text-muted-foreground font-[family-name:var(--font-montserrat)]">{t("summary.copNote")}</p>
+        )}
       </div>
 
       {showCheckoutButton && (
         <>
           <Button asChild size="lg" className="w-full mt-6 font-[family-name:var(--font-montserrat)]">
             <Link href="/checkout">
-              Continuar con el pedido
+              {t("summary.continue")}
               <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
           </Button>
@@ -65,11 +71,11 @@ export function OrderSummary({ showCheckoutButton = true }: OrderSummaryProps) {
           <div className="mt-6 space-y-3">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Shield className="h-4 w-4 text-primary" />
-              <span className="font-[family-name:var(--font-montserrat)]">Pago coordinado directamente con nosotros</span>
+              <span className="font-[family-name:var(--font-montserrat)]">{t("summary.pay")}</span>
             </div>
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Truck className="h-4 w-4 text-primary" />
-              <span className="font-[family-name:var(--font-montserrat)]">Envío asegurado</span>
+              <span className="font-[family-name:var(--font-montserrat)]">{t("summary.insured")}</span>
             </div>
           </div>
         </>

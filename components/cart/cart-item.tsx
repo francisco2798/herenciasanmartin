@@ -5,7 +5,7 @@ import Link from "next/link"
 import { Minus, Plus, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useCart } from "@/lib/cart-context"
-import { formatPrice } from "@/lib/format"
+import { useLocalized, useMoney, useT } from "@/lib/preferences"
 import type { CartItem as CartItemType } from "@/lib/types"
 
 interface CartItemProps {
@@ -15,6 +15,9 @@ interface CartItemProps {
 export function CartItem({ item }: CartItemProps) {
   const { updateQuantity, removeItem } = useCart()
   const { product, quantity } = item
+  const money = useMoney()
+  const loc = useLocalized()
+  const t = useT()
 
   return (
     <div className="flex gap-4 py-6 border-b border-border">
@@ -36,7 +39,7 @@ export function CartItem({ item }: CartItemProps) {
           <div>
             <Link href={`/producto/${product.id}`}>
               <h3 className="font-semibold text-foreground hover:text-primary transition-colors line-clamp-1">
-                {product.name}
+                {loc.name(product)}
               </h3>
             </Link>
             <p className="text-sm text-muted-foreground mt-1 font-[family-name:var(--font-montserrat)]">
@@ -72,7 +75,7 @@ export function CartItem({ item }: CartItemProps) {
               size="icon"
               className="h-8 w-8 rounded-none"
               onClick={() => updateQuantity(product.id, quantity + 1)}
-              disabled={quantity >= product.stockQuantity}
+              disabled={quantity >= Math.max(1, product.stockQuantity)}
             >
               <Plus className="h-3 w-3" />
             </Button>
@@ -81,11 +84,11 @@ export function CartItem({ item }: CartItemProps) {
           {/* Price */}
           <div className="text-right">
             <p className="font-semibold text-foreground font-[family-name:var(--font-montserrat)]">
-              {formatPrice(product.price * quantity)}
+              {money(product.price * quantity)}
             </p>
             {quantity > 1 && (
               <p className="text-xs text-muted-foreground font-[family-name:var(--font-montserrat)]">
-                {formatPrice(product.price)} c/u
+                {money(product.price)} {t("cart.each")}
               </p>
             )}
           </div>

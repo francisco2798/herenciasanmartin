@@ -6,16 +6,17 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import useEmblaCarousel from "embla-carousel-react";
 import { useEffect, useState } from "react";
+import { usePrefs, useT } from "@/lib/preferences";
 
-export type HeroSlide = { src?: string; title: string; description: string; href?: string; buttonText?: string }
-
-const DEFAULT_SLIDE: HeroSlide = {
-  title: "Joyería con esmeraldas colombianas",
-  description: "Piezas únicas elaboradas a mano con esmeraldas de la más alta calidad.",
-}
+export type HeroSlide = { src?: string; title: string; description: string; href?: string; buttonText?: string; titleEn?: string; descriptionEn?: string }
 
 export function HeroSection({ slides: input = [] }: { slides?: HeroSlide[] }) {
-  const slides = input.length ? input : [DEFAULT_SLIDE]
+  const t = useT()
+  const { lang } = usePrefs()
+  const raw = input.length ? input : [{ title: t("hero.default.t"), description: t("hero.default.d") } as HeroSlide]
+  const slides = raw.map((s) =>
+    lang === "en" ? { ...s, title: s.titleEn || s.title, description: s.descriptionEn || s.description } : s,
+  )
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true });
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
@@ -80,7 +81,7 @@ export function HeroSection({ slides: input = [] }: { slides?: HeroSlide[] }) {
             className="bg-primary hover:bg-primary/90 text-primary-foreground px-8"
           >
             <Link href={slides[selectedIndex]?.href || "/catalogo"}>
-              {slides[selectedIndex]?.buttonText || (slides[selectedIndex]?.href ? "Ver más" : "Explorar Colección")}
+              {slides[selectedIndex]?.buttonText || (slides[selectedIndex]?.href ? t("hero.more") : t("hero.explore"))}
               <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
           </Button>
@@ -90,7 +91,7 @@ export function HeroSection({ slides: input = [] }: { slides?: HeroSlide[] }) {
             size="lg"
             className="border-background/30 text-background hover:bg-background/10 px-8 bg-transparent"
           >
-            <Link href="/cotizacion">Solicitar Cotización</Link>
+            <Link href="/cotizacion">{t("hero.quote")}</Link>
           </Button>
         </div>
       </div>

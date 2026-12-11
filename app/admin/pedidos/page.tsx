@@ -9,6 +9,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { formatPrice } from "@/lib/format"
 import { ORDER_STATUSES, PAYMENT_METHODS, type Order } from "@/lib/orders"
+import { ExportButton } from "@/components/admin/export-button"
+import { downloadCsv, fmtDate } from "@/lib/export-csv"
 
 const font = "font-[family-name:var(--font-montserrat)]"
 const statusInfo = (v: string) => ORDER_STATUSES.find((s) => s.value === v) ?? ORDER_STATUSES[0]
@@ -73,9 +75,40 @@ export default function AdminPedidosPage() {
 
   return (
     <div className="p-6 lg:p-8">
-      <div className="mb-8">
-        <h1 className="text-2xl sm:text-3xl font-semibold text-foreground">Pedidos</h1>
-        <p className={`text-muted-foreground mt-1 ${font}`}>Pedidos que los clientes confirman desde la tienda</p>
+      <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-semibold text-foreground">Pedidos</h1>
+          <p className={`text-muted-foreground mt-1 ${font}`}>
+            Pedidos que los clientes confirman desde la tienda. Al recibir un pedido se descuenta el stock; al cancelarlo, se devuelve.
+          </p>
+        </div>
+        <ExportButton
+          disabled={!orders.length}
+          onClick={() =>
+            downloadCsv(
+              "pedidos",
+              orders.flatMap((o) => o.items.map((i) => ({ o, i }))),
+              [
+                ["Pedido", ({ o }) => o.order_number],
+                ["Fecha", ({ o }) => fmtDate(o.created_at)],
+                ["Estado", ({ o }) => statusInfo(o.status).label],
+                ["Cliente", ({ o }) => `${o.customer.firstName} ${o.customer.lastName}`],
+                ["Teléfono", ({ o }) => o.customer.phone],
+                ["Correo", ({ o }) => o.customer.email],
+                ["Ciudad", ({ o }) => o.customer.city],
+                ["Pago", ({ o }) => PAYMENT_METHODS[o.payment_method] ?? o.payment_method],
+                ["Producto", ({ i }) => i.name],
+                ["SKU", ({ i }) => i.sku],
+                ["Cantidad", ({ i }) => i.quantity],
+                ["Precio unitario (COP)", ({ i }) => i.price],
+                ["Subtotal línea (COP)", ({ i }) => i.price * i.quantity],
+                ["Envío pedido (COP)", ({ o }) => o.shipping],
+                ["Total pedido (COP)", ({ o }) => o.total],
+                ["Notas internas", ({ o }) => o.admin_notes],
+              ],
+            )
+          }
+        />
       </div>
 
       {/* Filtros por estado */}

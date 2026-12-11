@@ -7,8 +7,8 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Slider } from "@/components/ui/slider"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { formatPrice } from "@/lib/format"
 import { categoryLabels, materialLabels } from "@/lib/data"
+import { useLocalized, useMoney, usePrefs, useT } from "@/lib/preferences"
 import type { FilterOptions } from "@/lib/types"
 
 interface FilterSidebarProps {
@@ -17,7 +17,6 @@ interface FilterSidebarProps {
   maxPrice: number
 }
 
-const seasons = ["Primavera 2025", "Verano 2025", "Otoño 2024", "Invierno 2024"]
 
 // Paso del deslizador según el rango de precios (≈1000 posiciones, en cifras redondas)
 function niceStep(max: number) {
@@ -57,6 +56,11 @@ function PriceInput({ label, value, onCommit }: { label: string; value: number; 
 
 export function FilterSidebar({ filters, onFiltersChange, maxPrice, collections = [] }: FilterSidebarProps & { collections?: string[] }) {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const t = useT()
+  const money = useMoney()
+  const loc = useLocalized()
+  const { currency, usdRate } = usePrefs()
+  const scale = currency === "USD" ? usdRate : 1
   const step = niceStep(maxPrice)
   // Tope del deslizador redondeado hacia arriba para que el máximo siempre se alcance
   const sliderMax = Math.max(step, Math.ceil(maxPrice / step) * step)
@@ -111,19 +115,19 @@ export function FilterSidebar({ filters, onFiltersChange, maxPrice, collections 
           className={`text-muted-foreground hover:text-foreground w-full justify-start font-[family-name:var(--font-montserrat)] ${hasActiveFilters ? "" : "invisible"}`}
         >
           <X className="mr-2 h-4 w-4" />
-          Limpiar filtros
+          {t("filters.clear")}
         </Button>
       )}
 
       {/* Price Range */}
       <Collapsible defaultOpen>
         <CollapsibleTrigger className="flex w-full items-center justify-between py-2 text-sm font-semibold">
-          Precio
+          {t("filters.price")}
           <ChevronDown className="h-4 w-4 transition-transform duration-200 [[data-state=open]>&]:rotate-180" />
         </CollapsibleTrigger>
         <CollapsibleContent className="pt-4 pb-2">
           {maxPrice <= 0 ? (
-            <p className="text-xs text-muted-foreground font-[family-name:var(--font-montserrat)]">Sin productos todavía</p>
+            <p className="text-xs text-muted-foreground font-[family-name:var(--font-montserrat)]">{t("filters.noProducts")}</p>
           ) : (
             <>
               <Slider
@@ -136,13 +140,13 @@ export function FilterSidebar({ filters, onFiltersChange, maxPrice, collections 
                 className="mb-3 py-3 [&_[data-slot=slider-track]]:h-2 [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-thumb]]:border-2 [&_[data-slot=slider-thumb]]:cursor-grab [&_[data-slot=slider-thumb]:active]:cursor-grabbing"
               />
               <div className="flex justify-between text-xs font-medium text-foreground mb-3 font-[family-name:var(--font-montserrat)]">
-                <span>{formatPrice(lo)}</span>
-                <span>{formatPrice(hi)}</span>
+                <span>{money(lo)}</span>
+                <span>{money(hi)}</span>
               </div>
               <div className="flex items-end gap-2">
-                <PriceInput label="Mínimo" value={lo} onCommit={(v) => setRange(v, hi)} />
+                <PriceInput label={t("filters.min")} value={Math.round(lo / scale)} onCommit={(v) => setRange(v * scale, hi)} />
                 <span className="pb-2 text-muted-foreground">–</span>
-                <PriceInput label="Máximo" value={hi} onCommit={(v) => setRange(lo, v)} />
+                <PriceInput label={t("filters.max")} value={Math.round(hi / scale)} onCommit={(v) => setRange(lo, v * scale)} />
               </div>
               {(lo > 0 || hi < sliderMax) && (
                 <button
@@ -150,7 +154,7 @@ export function FilterSidebar({ filters, onFiltersChange, maxPrice, collections 
                   onClick={() => setRange(0, sliderMax)}
                   className="mt-3 text-xs text-primary hover:underline font-[family-name:var(--font-montserrat)]"
                 >
-                  Restablecer precio
+                  {t("filters.resetPrice")}
                 </button>
               )}
             </>
@@ -161,11 +165,11 @@ export function FilterSidebar({ filters, onFiltersChange, maxPrice, collections 
       {/* Category */}
       <Collapsible defaultOpen>
         <CollapsibleTrigger className="flex w-full items-center justify-between py-2 text-sm font-semibold">
-          Categoría
+          {t("filters.category")}
           <ChevronDown className="h-4 w-4 transition-transform duration-200 [[data-state=open]>&]:rotate-180" />
         </CollapsibleTrigger>
         <CollapsibleContent className="pt-2 space-y-2">
-          {Object.entries(categoryLabels).map(([value, label]) => (
+          {Object.keys(categoryLabels).map((value) => [value, loc.category(value)] as const).map(([value, label]) => (
             <label key={value} className="flex items-center gap-3 cursor-pointer py-1">
               <Checkbox
                 checked={filters.category.includes(value)}
@@ -180,11 +184,11 @@ export function FilterSidebar({ filters, onFiltersChange, maxPrice, collections 
       {/* Material */}
       <Collapsible defaultOpen>
         <CollapsibleTrigger className="flex w-full items-center justify-between py-2 text-sm font-semibold">
-          Material
+          {t("filters.material")}
           <ChevronDown className="h-4 w-4 transition-transform duration-200 [[data-state=open]>&]:rotate-180" />
         </CollapsibleTrigger>
         <CollapsibleContent className="pt-2 space-y-2">
-          {Object.entries(materialLabels).map(([value, label]) => (
+          {Object.keys(materialLabels).map((value) => [value, loc.material(value)] as const).map(([value, label]) => (
             <label key={value} className="flex items-center gap-3 cursor-pointer py-1">
               <Checkbox
                 checked={filters.material.includes(value)}
@@ -199,12 +203,12 @@ export function FilterSidebar({ filters, onFiltersChange, maxPrice, collections 
       {/* Collection */}
       <Collapsible defaultOpen>
         <CollapsibleTrigger className="flex w-full items-center justify-between py-2 text-sm font-semibold">
-          Colección
+          {t("filters.collection")}
           <ChevronDown className="h-4 w-4 transition-transform duration-200 [[data-state=open]>&]:rotate-180" />
         </CollapsibleTrigger>
         <CollapsibleContent className="pt-2 space-y-2">
           {collections.length === 0 && (
-            <p className="text-xs text-muted-foreground font-[family-name:var(--font-montserrat)]">Sin colecciones</p>
+            <p className="text-xs text-muted-foreground font-[family-name:var(--font-montserrat)]">{t("filters.noCollections")}</p>
           )}
           {collections.map((name) => (
             <label key={name} className="flex items-center gap-3 cursor-pointer py-1">
@@ -218,29 +222,10 @@ export function FilterSidebar({ filters, onFiltersChange, maxPrice, collections 
         </CollapsibleContent>
       </Collapsible>
 
-      {/* Season */}
-      <Collapsible>
-        <CollapsibleTrigger className="flex w-full items-center justify-between py-2 text-sm font-semibold">
-          Temporada
-          <ChevronDown className="h-4 w-4 transition-transform duration-200 [[data-state=open]>&]:rotate-180" />
-        </CollapsibleTrigger>
-        <CollapsibleContent className="pt-2 space-y-2">
-          {seasons.map((season) => (
-            <label key={season} className="flex items-center gap-3 cursor-pointer py-1">
-              <Checkbox
-                checked={filters.season.includes(season)}
-                onCheckedChange={() => toggleArrayFilter("season", season)}
-              />
-              <span className="text-sm font-[family-name:var(--font-montserrat)]">{season}</span>
-            </label>
-          ))}
-        </CollapsibleContent>
-      </Collapsible>
-
       {/* Stock */}
       <Collapsible>
         <CollapsibleTrigger className="flex w-full items-center justify-between py-2 text-sm font-semibold">
-          Disponibilidad
+          {t("filters.availability")}
           <ChevronDown className="h-4 w-4 transition-transform duration-200 [[data-state=open]>&]:rotate-180" />
         </CollapsibleTrigger>
         <CollapsibleContent className="pt-2 space-y-2">
@@ -249,7 +234,7 @@ export function FilterSidebar({ filters, onFiltersChange, maxPrice, collections 
               checked={filters.inStock === true}
               onCheckedChange={(checked) => updateFilter("inStock", checked ? true : null)}
             />
-            <span className="text-sm font-[family-name:var(--font-montserrat)]">Solo disponibles</span>
+            <span className="text-sm font-[family-name:var(--font-montserrat)]">{t("filters.inStockOnly")}</span>
           </label>
         </CollapsibleContent>
       </Collapsible>
@@ -261,7 +246,7 @@ export function FilterSidebar({ filters, onFiltersChange, maxPrice, collections 
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-64 shrink-0">
         <div className="sticky top-28">
-          <h2 className="text-lg font-semibold mb-6">Filtrar por</h2>
+          <h2 className="text-lg font-semibold mb-6">{t("filters.filterBy")}</h2>
           {renderFilters()}
         </div>
       </aside>
@@ -271,7 +256,7 @@ export function FilterSidebar({ filters, onFiltersChange, maxPrice, collections 
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
           <SheetTrigger asChild>
             <Button variant="outline" className="font-[family-name:var(--font-montserrat)] bg-transparent">
-              Filtros
+              {t("filters.button")}
               {hasActiveFilters && (
                 <span className="ml-2 h-5 w-5 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center">
                   !
@@ -281,7 +266,7 @@ export function FilterSidebar({ filters, onFiltersChange, maxPrice, collections 
           </SheetTrigger>
           <SheetContent side="left" className="w-full sm:w-80 overflow-y-auto">
             <SheetHeader>
-              <SheetTitle>Filtrar productos</SheetTitle>
+              <SheetTitle>{t("filters.sheetTitle")}</SheetTitle>
             </SheetHeader>
             <div className="mt-6">
               {renderFilters()}

@@ -74,6 +74,8 @@ export default function AdminConfiguracionPage() {
           <TabsTrigger value="contacto" className={font}>Contacto</TabsTrigger>
           <TabsTrigger value="envios" className={font}>Envíos</TabsTrigger>
           <TabsTrigger value="redes" className={font}>Redes sociales</TabsTrigger>
+          <TabsTrigger value="moneda" className={font}>Moneda</TabsTrigger>
+          <TabsTrigger value="citas" className={font}>Citas</TabsTrigger>
         </TabsList>
 
         <TabsContent value="general">
@@ -180,6 +182,73 @@ export default function AdminConfiguracionPage() {
                   <Input id={n.key} placeholder={n.placeholder} {...text(n.key as keyof StoreSettings)} />
                 </div>
               ))}
+            </CardContent>
+          </Card>
+        </TabsContent>
+        <TabsContent value="moneda">
+          <Card>
+            <CardHeader>
+              <CardTitle>Precios en dólares</CardTitle>
+              <CardDescription className={font}>
+                Los clientes pueden ver los precios en pesos (COP) o dólares (USD) con el selector de la barra superior.
+                Los precios se guardan y se cobran en pesos; el valor en dólares es una referencia.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4 max-w-md">
+              <div className="space-y-2">
+                <Label htmlFor="usdRate" className={font}>¿Cuántos pesos vale 1 dólar?</Label>
+                <Input id="usdRate" type="number" min="1" step="1" {...text("usdRate")} />
+                <p className={`text-xs text-muted-foreground ${font}`}>
+                  Ejemplo: con 4.000, una joya de $2.000.000 COP se muestra como US$500. Actualízala cuando cambie la tasa.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="citas">
+          <Card>
+            <CardHeader>
+              <CardTitle>Horario de citas</CardTitle>
+              <CardDescription className={font}>Define cuándo los clientes pueden agendar citas desde la página.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-2">
+                <Label className={font}>Días de atención</Label>
+                <div className="flex flex-wrap gap-2">
+                  {["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"].map((d, i) => {
+                    const on = (s.apptDays ?? []).includes(i)
+                    return (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => set("apptDays", on ? s.apptDays.filter((x) => x !== i) : [...(s.apptDays ?? []), i].sort())}
+                        className={`h-10 w-14 rounded-md border text-sm ${font} ${on ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}
+                      >
+                        {d}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="apptStart" className={font}>Hora de inicio</Label>
+                  <Input id="apptStart" type="time" {...text("apptStart")} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="apptEnd" className={font}>Hora de cierre</Label>
+                  <Input id="apptEnd" type="time" {...text("apptEnd")} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="apptSlotMinutes" className={font}>Duración de cada cita (min)</Label>
+                  <Input id="apptSlotMinutes" type="number" min="15" step="15" {...text("apptSlotMinutes")} />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="apptAddress" className={font}>Dirección del showroom para citas presenciales</Label>
+                <Input id="apptAddress" placeholder="Vacío = usa la dirección de Contacto" {...text("apptAddress")} />
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

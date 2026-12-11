@@ -14,10 +14,12 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { useCart } from "@/lib/cart-context"
+import { useT } from "@/lib/preferences"
 import { useRouter } from "next/navigation"
 
 export default function CheckoutPage() {
   const { items, clearCart } = useCart()
+  const t = useT()
   const router = useRouter()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [paymentMethod, setPaymentMethod] = useState("transfer")
@@ -36,11 +38,12 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           customer: f,
           paymentMethod,
+          lang: document.documentElement.lang,
           items: items.map((i) => ({ productId: i.product.id, quantity: i.quantity })),
         }),
       })
       const json = await res.json()
-      if (!res.ok) throw new Error(json.error || "No se pudo registrar el pedido")
+      if (!res.ok) throw new Error(json.error || t("co.error"))
       clearCart()
       router.push(`/pedido-confirmado?n=${encodeURIComponent(json.orderNumber)}&m=${paymentMethod}`)
     } catch (err: any) {
@@ -55,9 +58,9 @@ export default function CheckoutPage() {
         <Header />
         <section className="pt-28 pb-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center">
-            <h1 className="text-3xl font-semibold mb-4">No hay productos en tu carrito</h1>
+            <h1 className="text-3xl font-semibold mb-4">{t("co.empty")}</h1>
             <Button asChild className="font-[family-name:var(--font-montserrat)]">
-              <Link href="/catalogo">Ir al catálogo</Link>
+              <Link href="/catalogo">{t("co.toCatalog")}</Link>
             </Button>
           </div>
         </section>
@@ -78,7 +81,7 @@ export default function CheckoutPage() {
             className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-8 font-[family-name:var(--font-montserrat)]"
           >
             <ArrowLeft className="h-4 w-4" />
-            Volver al carrito
+            {t("co.back")}
           </Link>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
@@ -87,29 +90,29 @@ export default function CheckoutPage() {
               <form onSubmit={handleSubmit} className="space-y-8">
                 {/* Contact Information */}
                 <div>
-                  <h2 className="text-xl font-semibold mb-6">Información de Contacto</h2>
+                  <h2 className="text-xl font-semibold mb-6">{t("co.contact")}</h2>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="firstName" className="font-[family-name:var(--font-montserrat)]">
-                        Nombre
+                        {t("co.firstName")}
                       </Label>
                       <Input id="firstName" name="firstName" required className="font-[family-name:var(--font-montserrat)]" />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="lastName" className="font-[family-name:var(--font-montserrat)]">
-                        Apellido
+                        {t("co.lastName")}
                       </Label>
                       <Input id="lastName" name="lastName" required className="font-[family-name:var(--font-montserrat)]" />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="email" className="font-[family-name:var(--font-montserrat)]">
-                        Correo electrónico
+                        {t("co.email")}
                       </Label>
                       <Input id="email" name="email" type="email" required className="font-[family-name:var(--font-montserrat)]" />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="phone" className="font-[family-name:var(--font-montserrat)]">
-                        Teléfono
+                        {t("co.phone")}
                       </Label>
                       <Input id="phone" name="phone" type="tel" required className="font-[family-name:var(--font-montserrat)]" />
                     </div>
@@ -118,15 +121,15 @@ export default function CheckoutPage() {
 
                 {/* Shipping Address */}
                 <div>
-                  <h2 className="text-xl font-semibold mb-6">Dirección de Envío</h2>
+                  <h2 className="text-xl font-semibold mb-6">{t("co.shipping")}</h2>
                   <div className="space-y-4">
                     <div className="space-y-2">
                       <Label htmlFor="address" className="font-[family-name:var(--font-montserrat)]">
-                        Dirección
+                        {t("co.address")}
                       </Label>
                       <Input
                         id="address" name="address"
-                        placeholder="Calle, número, apartamento"
+                        placeholder={t("co.addressPh")}
                         required
                         className="font-[family-name:var(--font-montserrat)]"
                       />
@@ -134,31 +137,31 @@ export default function CheckoutPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       <div className="space-y-2">
                         <Label htmlFor="city" className="font-[family-name:var(--font-montserrat)]">
-                          Ciudad
+                          {t("co.city")}
                         </Label>
                         <Input id="city" name="city" required className="font-[family-name:var(--font-montserrat)]" />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="state" className="font-[family-name:var(--font-montserrat)]">
-                          Departamento
+                          {t("co.state")}
                         </Label>
                         <Input id="state" name="state" required className="font-[family-name:var(--font-montserrat)]" />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="zip" className="font-[family-name:var(--font-montserrat)]">
-                          Código Postal
+                          {t("co.zip")}
                         </Label>
                         <Input id="zip" name="zip" className="font-[family-name:var(--font-montserrat)]" />
                       </div>
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="notes" className="font-[family-name:var(--font-montserrat)]">
-                        Notas adicionales (opcional)
+                        {t("co.notes")}
                       </Label>
                       <Textarea
                         id="notes"
                         name="notes"
-                        placeholder="Instrucciones especiales de entrega..."
+                        placeholder={t("co.notesPh")}
                         className="font-[family-name:var(--font-montserrat)]"
                       />
                     </div>
@@ -167,12 +170,12 @@ export default function CheckoutPage() {
 
                 {/* Payment Method */}
                 <div>
-                  <h2 className="text-xl font-semibold mb-6">Método de Pago</h2>
+                  <h2 className="text-xl font-semibold mb-6">{t("co.payment")}</h2>
                   <RadioGroup value={paymentMethod} onValueChange={setPaymentMethod} className="space-y-3">
                     {[
-                      { value: "transfer", label: "Transferencia bancaria", icon: Building2 },
-                      { value: "whatsapp", label: "Acordar el pago por WhatsApp", icon: MessageCircle },
-                      { value: "cash", label: "Pago contra entrega / en tienda", icon: Store },
+                      { value: "transfer", label: t("pay.transfer"), icon: Building2 },
+                      { value: "whatsapp", label: t("pay.whatsapp"), icon: MessageCircle },
+                      { value: "cash", label: t("pay.cash"), icon: Store },
                     ].map((m) => (
                       <div key={m.value} className="flex items-center space-x-3 border border-border p-4 rounded-lg has-[:checked]:border-primary">
                         <RadioGroupItem value={m.value} id={m.value} />
@@ -185,8 +188,7 @@ export default function CheckoutPage() {
                   </RadioGroup>
                   <div className="mt-6 p-4 bg-secondary/30 rounded-lg">
                     <p className="text-sm text-muted-foreground font-[family-name:var(--font-montserrat)]">
-                      No cobramos nada en este paso. Al confirmar, recibimos tu pedido y te contactamos para coordinar el
-                      pago y el envío.
+                      {t("co.noCharge")}
                     </p>
                   </div>
                 </div>
@@ -199,7 +201,7 @@ export default function CheckoutPage() {
                   className="w-full font-[family-name:var(--font-montserrat)]"
                   disabled={isSubmitting}
                 >
-                  {isSubmitting ? "Enviando pedido..." : "Confirmar Pedido"}
+                  {isSubmitting ? t("co.sending") : t("co.confirm")}
                 </Button>
               </form>
             </div>

@@ -269,6 +269,32 @@ export const categoryLabels: Record<string, string> = {
   aretes: "Aretes",
   pulseras: "Pulseras",
   pendientes: "Pendientes",
+  topos: "Topos",
+  cadenas: "Cadenas",
+}
+
+// Versiones en inglés de las etiquetas (para la página en inglés)
+export const categoryLabelsEn: Record<string, string> = {
+  anillos: "Rings",
+  collares: "Necklaces",
+  aretes: "Earrings",
+  pulseras: "Bracelets",
+  pendientes: "Pendants",
+  topos: "Stud earrings",
+  cadenas: "Chains",
+}
+export const materialLabelsEn: Record<string, string> = {
+  "oro-18k": "18K Gold",
+  "oro-24k": "24K Gold",
+  "plata-925": "925 Silver",
+  platino: "Platinum",
+}
+export const gemstoneLabelsEn: Record<string, string> = {
+  esmeralda: "Emerald",
+  diamante: "Diamond",
+  rubi: "Ruby",
+  zafiro: "Sapphire",
+  "sin-piedra": "No stone",
 }
 
 export const materialLabels: Record<string, string> = {

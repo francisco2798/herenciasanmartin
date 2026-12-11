@@ -63,7 +63,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
       <section className="pt-24 pb-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-            <ImageGallery images={product.images} productName={product.name} />
+            <ImageGallery images={product.images} productName={product.name} videoUrl={product.videoUrl} />
             <ProductInfo product={product} />
           </div>
         </div>

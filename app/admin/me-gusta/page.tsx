@@ -5,6 +5,8 @@ import Link from "next/link"
 import { Heart, Loader2, TrendingUp, Trophy } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { formatPrice } from "@/lib/format"
+import { ExportButton } from "@/components/admin/export-button"
+import { downloadCsv } from "@/lib/export-csv"
 
 const font = "font-[family-name:var(--font-montserrat)]"
 
@@ -28,9 +30,25 @@ export default function AdminMeGustaPage() {
 
   return (
     <div className="p-6 lg:p-8">
-      <div className="mb-8">
-        <h1 className="text-2xl sm:text-3xl font-semibold text-foreground">Me gusta</h1>
-        <p className={`text-muted-foreground mt-1 ${font}`}>Las piezas que más les gustan a tus clientes en la tienda</p>
+      <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-semibold text-foreground">Me gusta</h1>
+          <p className={`text-muted-foreground mt-1 ${font}`}>Las piezas que más les gustan a tus clientes en la tienda</p>
+        </div>
+        <ExportButton
+          disabled={!data?.ranking.length}
+          onClick={() =>
+            downloadCsv("me-gusta", data!.ranking, [
+              ["Puesto", (r) => data!.ranking.indexOf(r) + 1],
+              ["Producto", (r) => r.name],
+              ["SKU", (r) => r.sku],
+              ["Colección", (r) => r.collection],
+              ["Precio (COP)", (r) => r.price],
+              ["Me gusta total", (r) => r.total],
+              ["Me gusta últimos 30 días", (r) => r.last30],
+            ])
+          }
+        />
       </div>
 
       {error && <p className={`text-sm text-destructive mb-4 ${font}`}>{error}</p>}

@@ -37,7 +37,7 @@ export default async function HomePage() {
   if (!slides.length) slides = products
     .filter((p) => p.featured && p.images[0])
     .slice(0, 5)
-    .map((p) => ({ src: p.images[0], title: p.name, description: p.description, href: `/producto/${p.id}` }))
+    .map((p) => ({ src: p.images[0], title: p.name, description: p.description, href: `/producto/${p.id}`, titleEn: p.nameEn, descriptionEn: p.descriptionEn }))
 
   return (
     <main className="min-h-screen">

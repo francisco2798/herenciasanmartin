@@ -18,6 +18,14 @@ export interface StoreSettings {
   x: string
   pinterest: string
   linkedin: string
+  // Moneda: cuántos pesos vale 1 dólar (para mostrar precios en USD)
+  usdRate: number
+  // Citas: días (0=domingo … 6=sábado), horario y duración de cada cita
+  apptDays: number[]
+  apptStart: string
+  apptEnd: string
+  apptSlotMinutes: number
+  apptAddress: string
 }
 
 export const DEFAULT_SETTINGS: StoreSettings = {
@@ -39,4 +47,10 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   x: "",
   pinterest: "",
   linkedin: "",
+  usdRate: 4000,
+  apptDays: [1, 2, 3, 4, 5, 6],
+  apptStart: "09:00",
+  apptEnd: "18:00",
+  apptSlotMinutes: 60,
+  apptAddress: "",
 }

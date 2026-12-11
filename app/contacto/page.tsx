@@ -12,8 +12,10 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { useT } from "@/lib/preferences"
 
 export default function ContactoPage() {
+  const t = useT()
   const settings = useStoreSettings()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(false)
@@ -37,11 +39,11 @@ export default function ContactoPage() {
           {/* Header */}
           <div className="text-center mb-16">
             <span className="text-sm tracking-[0.2em] text-primary mb-2 block font-[family-name:var(--font-montserrat)]">
-              ESTAMOS AQUÍ PARA TI
+              {t("contact.eyebrow")}
             </span>
-            <h1 className="text-3xl sm:text-4xl font-semibold text-foreground mb-4">Contáctanos</h1>
+            <h1 className="text-3xl sm:text-4xl font-semibold text-foreground mb-4">{t("contact.title")}</h1>
             <p className="text-muted-foreground max-w-2xl mx-auto font-[family-name:var(--font-montserrat)]">
-              ¿Tienes preguntas sobre nuestras joyas o servicios? Nuestro equipo está disponible para ayudarte.
+              {t("contact.subtitle")}
             </p>
           </div>
 
@@ -53,7 +55,7 @@ export default function ContactoPage() {
                   <Phone className="h-5 w-5 text-primary" />
                 </div>
                 <div>
-                  <h3 className="font-semibold mb-1">Teléfono</h3>
+                  <h3 className="font-semibold mb-1">{t("contact.phone")}</h3>
                   <p className="text-muted-foreground font-[family-name:var(--font-montserrat)]">{settings.phone}</p>
                   <p className="text-muted-foreground font-[family-name:var(--font-montserrat)]">WhatsApp: +{settings.whatsapp}</p>
                 </div>
@@ -64,7 +66,7 @@ export default function ContactoPage() {
                   <Mail className="h-5 w-5 text-primary" />
                 </div>
                 <div>
-                  <h3 className="font-semibold mb-1">Correo electrónico</h3>
+                  <h3 className="font-semibold mb-1">{t("contact.email")}</h3>
                   <p className="text-muted-foreground font-[family-name:var(--font-montserrat)]">{settings.email}</p>
                 </div>
               </div>
@@ -74,7 +76,7 @@ export default function ContactoPage() {
                   <MapPin className="h-5 w-5 text-primary" />
                 </div>
                 <div>
-                  <h3 className="font-semibold mb-1">Showroom</h3>
+                  <h3 className="font-semibold mb-1">{t("contact.showroom")}</h3>
                   <p className="text-muted-foreground font-[family-name:var(--font-montserrat)]">{settings.address}</p>
                 </div>
               </div>
@@ -84,12 +86,12 @@ export default function ContactoPage() {
                   <Clock className="h-5 w-5 text-primary" />
                 </div>
                 <div>
-                  <h3 className="font-semibold mb-1">Horario de atención</h3>
+                  <h3 className="font-semibold mb-1">{t("contact.hours")}</h3>
                   <p className="text-muted-foreground font-[family-name:var(--font-montserrat)]">
-                    Lunes a Viernes: 9:00 AM - 7:00 PM
+                    {t("contact.hours1")}
                   </p>
                   <p className="text-muted-foreground font-[family-name:var(--font-montserrat)]">
-                    Sábados: 10:00 AM - 4:00 PM
+                    {t("contact.hours2")}
                   </p>
                 </div>
               </div>
@@ -105,12 +107,12 @@ export default function ContactoPage() {
                         <Check className="h-6 w-6 text-primary-foreground" />
                       </div>
                     </div>
-                    <h2 className="text-xl font-semibold mb-2">¡Mensaje Enviado!</h2>
+                    <h2 className="text-xl font-semibold mb-2">{t("contact.sent")}</h2>
                     <p className="text-muted-foreground mb-6 font-[family-name:var(--font-montserrat)]">
-                      Gracias por contactarnos. Te responderemos pronto.
+                      {t("contact.sentText")}
                     </p>
                     <Button onClick={() => setIsSubmitted(false)} className="font-[family-name:var(--font-montserrat)]">
-                      Enviar otro mensaje
+                      {t("contact.another")}
                     </Button>
                   </div>
                 ) : (
@@ -118,13 +120,13 @@ export default function ContactoPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label htmlFor="name" className="font-[family-name:var(--font-montserrat)]">
-                          Nombre *
+                          {t("contact.name")}
                         </Label>
                         <Input id="name" required className="font-[family-name:var(--font-montserrat)]" />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="email" className="font-[family-name:var(--font-montserrat)]">
-                          Correo electrónico *
+                          {t("contact.emailReq")}
                         </Label>
                         <Input id="email" type="email" required className="font-[family-name:var(--font-montserrat)]" />
                       </div>
@@ -133,13 +135,13 @@ export default function ContactoPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label htmlFor="phone" className="font-[family-name:var(--font-montserrat)]">
-                          Teléfono
+                          {t("contact.phone2")}
                         </Label>
                         <Input id="phone" type="tel" className="font-[family-name:var(--font-montserrat)]" />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="subject" className="font-[family-name:var(--font-montserrat)]">
-                          Asunto *
+                          {t("contact.subject")}
                         </Label>
                         <Input id="subject" required className="font-[family-name:var(--font-montserrat)]" />
                       </div>
@@ -147,12 +149,12 @@ export default function ContactoPage() {
 
                     <div className="space-y-2">
                       <Label htmlFor="message" className="font-[family-name:var(--font-montserrat)]">
-                        Mensaje *
+                        {t("contact.message")}
                       </Label>
                       <Textarea
                         id="message"
                         rows={6}
-                        placeholder="¿En qué podemos ayudarte?"
+                        placeholder={t("contact.messagePh")}
                         required
                         className="font-[family-name:var(--font-montserrat)]"
                       />
@@ -164,7 +166,7 @@ export default function ContactoPage() {
                       className="w-full font-[family-name:var(--font-montserrat)]"
                       disabled={isSubmitting}
                     >
-                      {isSubmitting ? "Enviando..." : "Enviar Mensaje"}
+                      {isSubmitting ? t("contact.sending") : t("contact.send")}
                     </Button>
                   </form>
                 )}

@@ -4,7 +4,7 @@ import type React from "react"
 import { MessageCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useStoreSettings } from "@/lib/use-store-settings"
-import { formatPrice } from "@/lib/format"
+import { useMoney, useT } from "@/lib/preferences"
 
 interface WhatsAppButtonProps {
   productName?: string
@@ -15,17 +15,19 @@ interface WhatsAppButtonProps {
 
 export function WhatsAppButton({ productName, productSku, productPrice, fixed = true }: WhatsAppButtonProps) {
   const { whatsapp } = useStoreSettings()
+  const t = useT()
+  const money = useMoney()
 
   const buildUrl = () => {
-    let message = "Hola, me gustaría obtener más información sobre su joyería."
+    let message = t("wa.general")
     if (productName) {
       const lines = [
-        "Hola, estoy interesado/a en esta pieza:",
+        t("wa.interested"),
         `• ${productName}`,
-        productSku ? `• Referencia: ${productSku}` : "",
-        productPrice ? `• Precio: ${formatPrice(productPrice)}` : "",
+        productSku ? `• ${t("wa.ref")}: ${productSku}` : "",
+        productPrice ? `• ${t("wa.price")}: ${money(productPrice)}` : "",
         typeof window !== "undefined" ? `• ${window.location.href}` : "",
-        "¿Me pueden dar más información?",
+        t("wa.more"),
       ]
       message = lines.filter(Boolean).join("\n")
     }
@@ -44,7 +46,7 @@ export function WhatsAppButton({ productName, productSku, productPrice, fixed = 
         href={`https://wa.me/${whatsapp}`}
         onClick={open}
         className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg hover:bg-[#20BA5C] transition-colors"
-        aria-label="Contactar por WhatsApp"
+        aria-label={t("wa.aria")}
       >
         <MessageCircle className="h-7 w-7" />
       </a>
@@ -55,7 +57,7 @@ export function WhatsAppButton({ productName, productSku, productPrice, fixed = 
     <Button asChild className="bg-[#25D366] hover:bg-[#20BA5C] text-white gap-2">
       <a href={`https://wa.me/${whatsapp}`} onClick={open}>
         <MessageCircle className="h-5 w-5" />
-        Consultar por WhatsApp
+        {t("wa.consult")}
       </a>
     </Button>
   )

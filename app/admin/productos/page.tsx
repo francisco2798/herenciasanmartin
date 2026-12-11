@@ -22,6 +22,8 @@ import {
 import { categoryLabels, materialLabels } from "@/lib/data"
 import { formatPrice } from "@/lib/format"
 import type { Product } from "@/lib/types"
+import { ExportButton } from "@/components/admin/export-button"
+import { downloadCsv, fmtDate } from "@/lib/export-csv"
 
 export default function AdminProductosPage() {
   const [products, setProducts] = useState<Product[]>([])
@@ -75,12 +77,37 @@ export default function AdminProductosPage() {
             Gestiona el catálogo de joyas
           </p>
         </div>
+        <div className="flex gap-2">
+        <ExportButton
+          disabled={!products.length}
+          onClick={() =>
+            downloadCsv("inventario", products, [
+              ["SKU", (p) => p.sku],
+              ["Nombre", (p) => p.name],
+              ["Categoría", (p) => p.category],
+              ["Material", (p) => p.material],
+              ["Colección", (p) => p.collection],
+              ["Precio (COP)", (p) => p.basePrice ?? p.price],
+              ["Precio vigente (COP)", (p) => p.price],
+              ["En oferta", (p) => (p.onSale ? "Sí" : "No")],
+              ["Stock", (p) => p.stockQuantity],
+              ["Disponible", (p) => (p.inStock ? "Sí" : "No")],
+              ["Valor en inventario (COP)", (p) => p.price * (p.stockQuantity || 0)],
+              ["Destacado", (p) => (p.featured ? "Sí" : "No")],
+              ["Quilates", (p) => p.gemCarats],
+              ["Origen gema", (p) => p.gemOrigin],
+              ["Certificado", (p) => p.certificateCode],
+              ["Creado", (p) => fmtDate(p.createdAt)],
+            ])
+          }
+        />
         <Button asChild className="font-[family-name:var(--font-montserrat)]">
           <Link href="/admin/productos/nuevo">
             <Plus className="mr-2 h-4 w-4" />
             Agregar Producto
           </Link>
         </Button>
+        </div>
       </div>
 
       {/* Search */}
